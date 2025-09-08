@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Streaming {{ filename }} - {{ app_name }}</title>
+</head>
+<body>
+    <h1>Real-time Stream: {{ filename }} ({{ app_name }})</h1>
+    <div id="log-container" style="background-color: #f4f4f4; padding: 10px; border: 1px solid #ddd; height: 400px; overflow-y: scroll; font-family: monospace;">
+        <pre id="log-output"></pre>
+    </div>
+    <a href="{{ url_for('main.index') }}">Back to Files</a>
+
+    <script>
+        const streamUrl = "{{ url_for('main.stream', filename=filename) }}";
+        const eventSource = new EventSource(streamUrl);
+        const logOutput = document.getElementById('log-output');
+
+        eventSource.onmessage = function(event) {
+            logOutput.textContent += event.data + '\n';
+            logOutput.scrollTop = logOutput.scrollHeight;  // Auto-scroll to bottom
+        };
+
+        eventSource.onerror = function() {
+            logOutput.textContent += 'Stream ended or error occurred.\n';
+        };
+    </script>
+</body>
+</html>

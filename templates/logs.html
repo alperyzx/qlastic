@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logs for {{ server }} - {{ app_name }}</title>
+    <style>
+        pre {
+            background-color: #f4f4f4;
+            padding: 10px;
+            border: 1px solid #ddd;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Logs for {{ server }} ({{ app_name }})</h1>
+    <pre>{{ logs }}</pre>
+    <a href="{{ url_for('main.index') }}">Back to Files</a>
+</body>
+</html>

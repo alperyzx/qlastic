@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} Log Viewer</title>
+</head>
+<body>
+    <h1>{{ app_name }} Log Files</h1>
+    <ul>
+        {% for file in files %}
+        <li>
+            {{ file }}
+            <a href="{{ url_for('main.view', filename=file) }}">Stream</a>
+            <a href="{{ url_for('main.grep', filename=file) }}">Grep</a>
+        </li>
+        {% endfor %}
+    </ul>
+</body>
+</html>

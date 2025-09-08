@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grep {{ filename }} - {{ app_name }}</title>
+</head>
+<body>
+    <h1>Grep in {{ filename }} ({{ app_name }})</h1>
+    <form action="{{ url_for('main.grep', filename=filename) }}" method="post">
+        <label for="pattern">Pattern:</label>
+        <input type="text" name="pattern" id="pattern" required>
+        <button type="submit">Search</button>
+    </form>
+    <a href="{{ url_for('main.index') }}">Back to Files</a>
+</body>
+</html>
