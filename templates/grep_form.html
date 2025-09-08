@@ -10,6 +10,14 @@
     <form action="{{ url_for('main.grep', filename=filename) }}" method="post">
         <label for="pattern">Pattern:</label>
         <input type="text" name="pattern" id="pattern" required>
+        <label for="max_results" title="Leave empty to show all matches">Max Results:</label>
+        <input type="number" name="max_results" id="max_results" min="1"><br><br>
+        
+        <label for="before" title="Number of lines to show before each match">Lines Before:</label>
+        <input type="number" name="before" id="before" min="0" value="0">
+        <label for="after" title="Number of lines to show after each match">Lines After:</label>
+        <input type="number" name="after" id="after" min="0" value="0"><br><br>
+        
         <button type="submit">Search</button>
     </form>
     <a href="{{ url_for('main.index') }}">Back to Files</a>

@@ -6,7 +6,7 @@ app = Flask(__name__)
 
 # Configurable variables
 APP_NAME = os.environ.get('APP_NAME', 'bip4u')
-LOG_DIR = os.environ.get('LOG_DIR', '/Users/alper/mongo')  # Default to current working directory
+LOG_DIR = os.environ.get('LOG_DIR', '/Users/alper/Projects/qlastic/.test')  # Default to current working directory
 
 # Create Blueprint with dynamic prefix
 bp = Blueprint('main', __name__, url_prefix=f'/{APP_NAME}')
@@ -55,13 +55,33 @@ def grep(filename):
     
     if request.method == 'POST':
         pattern = request.form['pattern']
+        max_results = request.form.get('max_results')
+        before = int(request.form.get('before', 0))
+        after = int(request.form.get('after', 0))
+        
+        cmd = []
         if filename.endswith('.gz'):
-            cmd = ['zgrep', pattern, filepath]
+            cmd = ['zgrep']
         else:
-            cmd = ['grep', pattern, filepath]
+            cmd = ['grep']
+        
+        if before > 0:
+            cmd.extend(['-B', str(before)])
+        if after > 0:
+            cmd.extend(['-A', str(after)])
+        
+        cmd.extend([pattern, filepath])
         
         result = subprocess.run(cmd, capture_output=True, text=True)
-        return render_template('grep.html', results=result.stdout, filename=filename, pattern=pattern, app_name=APP_NAME)
+        output = result.stdout
+        
+        if max_results:
+            # Limit the number of match groups, preserving full context
+            groups = output.split('\n--\n')
+            limited_groups = groups[:int(max_results)]
+            output = '\n--\n'.join(limited_groups)
+        
+        return render_template('grep.html', results=output, filename=filename, pattern=pattern, app_name=APP_NAME)
     
     return render_template('grep_form.html', filename=filename, app_name=APP_NAME)
 
