@@ -59,11 +59,16 @@ def grep(filename):
         before = int(request.form.get('before', 0))
         after = int(request.form.get('after', 0))
         
+        case_insensitive = request.form.get('case_insensitive')
+        
         cmd = []
         if filename.endswith('.gz'):
             cmd = ['zgrep']
         else:
             cmd = ['grep']
+        
+        if case_insensitive:
+            cmd.append('-i')
         
         if before > 0:
             cmd.extend(['-B', str(before)])

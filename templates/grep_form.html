@@ -4,12 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grep {{ filename }} - {{ app_name }}</title>
+    <style>
+        label[for="case_insensitive"] { display: none; }
+        input#case_insensitive:hover + label { display: inline; }
+    </style>
 </head>
 <body>
     <h1>Grep in {{ filename }} ({{ app_name }})</h1>
     <form action="{{ url_for('main.grep', filename=filename) }}" method="post">
         <label for="pattern">Pattern:</label>
         <input type="text" name="pattern" id="pattern" required>
+        <input type="checkbox" name="case_insensitive" id="case_insensitive" title="Perform case-insensitive search">
+        <label for="case_insensitive">Case Insensitive</label>
         <label for="max_results" title="Leave empty to show all matches">Max Results:</label>
         <input type="number" name="max_results" id="max_results" min="1"><br><br>
         
