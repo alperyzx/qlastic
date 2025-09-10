@@ -1,12 +1,18 @@
 import os
 import subprocess
+import configparser
 from flask import Flask, render_template, request, Response, redirect, Blueprint, jsonify
 
-app = Flask(__name__)
+# Load configuration
+config = configparser.ConfigParser()
+config.read('config.ini')
 
-# Configurable variables
-APP_NAME = os.environ.get('APP_NAME', 'bip4u')
-LOG_DIR = os.environ.get('LOG_DIR', '/Users/alper/Projects/qlastic/.test')  # Default to current working directory
+# Configurable variables - read from config.ini, with environment variable overrides
+APP_NAME = os.environ.get('APP_NAME', config.get('app', 'APP_NAME', fallback='default'))
+LOG_DIR = os.environ.get('LOG_DIR', config.get('app', 'LOG_DIR', fallback='/tmp'))
+PORT = int(os.environ.get('PORT', config.get('app', 'PORT', fallback='5000')))
+
+app = Flask(__name__)
 
 # Create Blueprint with dynamic prefix
 bp = Blueprint('main', __name__, url_prefix=f'/{APP_NAME}')
@@ -190,5 +196,4 @@ def grep(filename):
 
 if __name__ == '__main__':
     app.register_blueprint(bp)
-    port = int(os.environ.get('PORT', 8080))  # Set default port to 8080, or use PORT env var
-    app.run(host='0.0.0.0', port=port, debug=True)
+    app.run(host='0.0.0.0', port=PORT, debug=True)

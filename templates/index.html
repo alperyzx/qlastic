@@ -50,7 +50,7 @@
         }
         
         function startStream(filename) {
-            const streamUrl = '/bip4u/stream/' + encodeURIComponent(filename);
+            const streamUrl = '{{ url_for("main.stream", filename="PLACEHOLDER") }}'.replace('PLACEHOLDER', encodeURIComponent(filename));
             const eventSource = new EventSource(streamUrl);
             const logOutput = document.getElementById('log-output');
             eventSource.onmessage = function(event) {
@@ -63,7 +63,7 @@
         }
         
         function loadStream(filename) {
-            fetch('/bip4u/view/' + encodeURIComponent(filename), {
+            fetch('{{ url_for("main.view", filename="PLACEHOLDER") }}'.replace('PLACEHOLDER', encodeURIComponent(filename)), {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest'
                 }

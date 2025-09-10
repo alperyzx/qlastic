@@ -1,0 +1,9 @@
+[app]
+# Application name - this will be used as the URL prefix
+APP_NAME = bip4u
+
+# Directory containing log files
+LOG_DIR = /home/alper/projects/qlastic/logs
+
+# Port number for the web server
+PORT = 8080
