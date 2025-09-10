@@ -1,0 +1,7 @@
+<h1>Real-time Stream: {{ filename }} ({{ app_name }})</h1>
+<div id="log-container" style="background-color: #f4f4f4; padding: 10px; border: 1px solid #ddd; height: 400px; overflow-y: scroll; font-family: monospace;">
+    <pre id="log-output"></pre>
+</div>
+<button onclick="downloadResults()">Save Results</button>
+<div id="download-info" data-type="stream" data-filename="{{ filename }}"></div>
+<div id="stream-filename" data-filename="{{ filename }}"></div>

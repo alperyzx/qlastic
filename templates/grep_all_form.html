@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grep All Files - {{ app_name }}</title>
+    <style>
+        label[for="case_insensitive"] { display: none; }
+        input#case_insensitive:hover + label { display: inline; }
+    </style>
+</head>
+<body>
+    <h1>Grep in All Log Files ({{ app_name }})</h1>
+    <form action="{{ url_for('main.grep_all') }}" method="post">
+        <label for="pattern">Pattern:</label>
+        <input type="text" name="pattern" id="pattern" required>
+        <input type="checkbox" name="case_insensitive" id="case_insensitive" title="Perform case-insensitive search">
+        <label for="case_insensitive">Case Insensitive</label>
+        <label for="max_results" title="Leave empty to show all matches">Max Results:</label>
+        <input type="number" name="max_results" id="max_results" min="1"><br><br>
+        
+        <label for="before" title="Number of lines to show before each match">Lines Before:</label>
+        <input type="number" name="before" id="before" min="0" value="0">
+        <label for="after" title="Number of lines to show after each match">Lines After:</label>
+        <input type="number" name="after" id="after" min="0" value="0"><br><br>
+        
+        <button type="submit">Search</button>
+    </form>
+    <a href="{{ url_for('main.index') }}">Back to Files</a>
+</body>
+</html>

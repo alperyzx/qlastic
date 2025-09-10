@@ -1,0 +1,5 @@
+<h1>Grep Results for "{{ pattern }}" in Selected Files ({{ app_name }})</h1>
+<p>Files searched: {{ selected_files|join(', ') }}</p>
+<pre>{{ results }}</pre>
+<button onclick="downloadResults()">Save Results</button>
+<div id="download-info" data-type="grep" data-pattern="{{ pattern }}"></div>

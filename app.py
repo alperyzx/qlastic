@@ -1,6 +1,6 @@
 import os
 import subprocess
-from flask import Flask, render_template, request, Response, redirect, Blueprint
+from flask import Flask, render_template, request, Response, redirect, Blueprint, jsonify
 
 app = Flask(__name__)
 
@@ -45,7 +45,97 @@ def stream(filename):
 
 @bp.route('/view/<filename>')
 def view(filename):
-    return render_template('stream.html', filename=filename, app_name=APP_NAME)
+    filepath = os.path.join(LOG_DIR, filename)
+    if not os.path.exists(filepath):
+        return f"File {filename} not found.", 404
+    
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    
+    if is_ajax:
+        html = render_template('stream_partial.html', filename=filename, app_name=APP_NAME)
+        return jsonify({'html': html})
+    else:
+        return render_template('stream.html', filename=filename, app_name=APP_NAME)
+
+@bp.route('/grep_selected', methods=['POST'])
+def grep_selected():
+    if not os.path.exists(LOG_DIR):
+        return f"Log directory {LOG_DIR} does not exist. Please check the path."
+    
+    pattern = request.form['pattern']
+    max_results = request.form.get('max_results')
+    before = int(request.form.get('before', 0))
+    after = int(request.form.get('after', 0))
+    case_insensitive = request.form.get('case_insensitive')
+    selected_files = request.form.getlist('files')
+    
+    if not selected_files:
+        return "No files selected.", 400
+    
+    # Get all log files
+    all_files = [os.path.join(LOG_DIR, f) for f in os.listdir(LOG_DIR) if f.endswith('.log') or f.endswith('.log.gz')]
+    selected_file_paths = [os.path.join(LOG_DIR, f) for f in selected_files if os.path.join(LOG_DIR, f) in all_files]
+    
+    if not selected_file_paths:
+        return "Selected files not found.", 404
+    
+    # Separate .log and .gz files
+    log_files = [f for f in selected_file_paths if not f.endswith('.gz')]
+    gz_files = [f for f in selected_file_paths if f.endswith('.gz')]
+    
+    output = ""
+    
+    # Function to run grep
+    def run_grep(files, is_gz=False):
+        if not files:
+            return ""
+        if is_gz:
+            # For .gz files, use zcat | grep
+            zcat_cmd = ['zcat'] + files
+            grep_cmd = ['grep', '-H']
+            if case_insensitive:
+                grep_cmd.append('-i')
+            if before > 0:
+                grep_cmd.extend(['-B', str(before)])
+            if after > 0:
+                grep_cmd.extend(['-A', str(after)])
+            if max_results:
+                grep_cmd.extend(['--max-count', str(max_results)])
+            grep_cmd.append(pattern)
+            
+            zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
+            result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
+            zcat_proc.stdout.close()
+            return result.stdout
+        else:
+            # For .log files
+            cmd = ['grep', '-H']
+            if case_insensitive:
+                cmd.append('-i')
+            if before > 0:
+                cmd.extend(['-B', str(before)])
+            if after > 0:
+                cmd.extend(['-A', str(after)])
+            if max_results:
+                cmd.extend(['--max-count', str(max_results)])
+            cmd.append(pattern)
+            cmd.extend(files)
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            return result.stdout
+    
+    # Run for .log files
+    output += run_grep(log_files, is_gz=False)
+    
+    # Run for .gz files
+    output += run_grep(gz_files, is_gz=True)
+    
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    
+    if is_ajax:
+        html = render_template('grep_results_partial.html', results=output, pattern=pattern, selected_files=selected_files, app_name=APP_NAME)
+        return jsonify({'html': html})
+    else:
+        return render_template('grep_selected.html', results=output, pattern=pattern, selected_files=selected_files, app_name=APP_NAME)
 
 @bp.route('/grep/<filename>', methods=['GET', 'POST'])
 def grep(filename):
@@ -63,28 +153,36 @@ def grep(filename):
         
         cmd = []
         if filename.endswith('.gz'):
-            cmd = ['zgrep']
+            # Use zcat | grep for .gz files
+            zcat_cmd = ['zcat', filepath]
+            grep_cmd = ['grep']
+            if case_insensitive:
+                grep_cmd.append('-i')
+            if before > 0:
+                grep_cmd.extend(['-B', str(before)])
+            if after > 0:
+                grep_cmd.extend(['-A', str(after)])
+            if max_results:
+                grep_cmd.extend(['--max-count', str(max_results)])
+            grep_cmd.append(pattern)
+            
+            zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
+            result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
+            zcat_proc.stdout.close()
+            output = result.stdout
         else:
             cmd = ['grep']
-        
-        if case_insensitive:
-            cmd.append('-i')
-        
-        if before > 0:
-            cmd.extend(['-B', str(before)])
-        if after > 0:
-            cmd.extend(['-A', str(after)])
-        
-        cmd.extend([pattern, filepath])
-        
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        output = result.stdout
-        
-        if max_results:
-            # Limit the number of match groups, preserving full context
-            groups = output.split('\n--\n')
-            limited_groups = groups[:int(max_results)]
-            output = '\n--\n'.join(limited_groups)
+            if case_insensitive:
+                cmd.append('-i')
+            if before > 0:
+                cmd.extend(['-B', str(before)])
+            if after > 0:
+                cmd.extend(['-A', str(after)])
+            if max_results:
+                cmd.extend(['--max-count', str(max_results)])
+            cmd.extend([pattern, filepath])
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            output = result.stdout
         
         return render_template('grep.html', results=output, filename=filename, pattern=pattern, app_name=APP_NAME)
     

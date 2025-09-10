@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grep Results for Selected Files - {{ app_name }}</title>
+    <style>
+        pre {
+            background-color: #f4f4f4;
+            padding: 10px;
+            border: 1px solid #ddd;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Grep Results for "{{ pattern }}" in Selected Files ({{ app_name }})</h1>
+    <p>Files searched: {{ selected_files|join(', ') }}</p>
+    <pre>{{ results }}</pre>
+    <a href="{{ url_for('main.index') }}">Back to Files</a>
+</body>
+</html>

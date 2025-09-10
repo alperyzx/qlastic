@@ -4,17 +4,189 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ app_name }} Log Viewer</title>
+    <style>
+        label[for="case_insensitive"] { display: none; }
+        input#case_insensitive:hover + label { display: inline; }
+        .file-list { list-style: none; padding: 0; }
+        .file-list li { margin: 5px 0; }
+    </style>
 </head>
 <body>
     <h1>{{ app_name }} Log Files</h1>
-    <ul>
-        {% for file in files %}
-        <li>
-            {{ file }}
-            <a href="{{ url_for('main.view', filename=file) }}">Stream</a>
-            <a href="{{ url_for('main.grep', filename=file) }}">Grep</a>
-        </li>
-        {% endfor %}
-    </ul>
+    
+    <h2>Grep Selected Files</h2>
+    <form action="{{ url_for('main.grep_selected') }}" method="post">
+        <label for="pattern">Pattern:</label>
+        <input type="text" name="pattern" id="pattern" required style="width: 200px;">
+        <input type="checkbox" name="case_insensitive" id="case_insensitive" title="Perform case-insensitive search">
+        <label for="case_insensitive">Case Insensitive</label><br><br>
+        
+        <label for="max_results" title="Leave empty to show all matches">Max Results:</label>
+        <input type="number" name="max_results" id="max_results" min="1" max="500" style="width: 60px;">
+        <label for="before" title="Number of lines to show before each match">Lines Before:</label>
+        <input type="number" name="before" id="before" min="0" value="0" max="500" style="width: 60px;">
+        <label for="after" title="Number of lines to show after each match">Lines After:</label>
+        <input type="number" name="after" id="after" min="0" value="0" max="500" style="width: 60px;"><br><br>
+        
+        <h3>Select Files:</h3>
+        <button type="button" onclick="selectAll(true)">Select All</button>
+        <button type="button" onclick="selectAll(false)">Deselect All</button>
+        <ul class="file-list">
+            {% for file in files %}
+            <li>
+                <input type="checkbox" name="files" value="{{ file }}" id="file_{{ loop.index }}">
+                <label for="file_{{ loop.index }}">{{ file }}</label>
+                <a href="#" onclick="loadStream('{{ file }}')">Stream</a>
+            </li>
+            {% endfor %}
+        </ul>
+        <button type="submit">Search Selected Files</button>
+    </form>
+    <div id="results"></div>
+    <script>
+        function selectAll(select) {
+            const checkboxes = document.querySelectorAll('input[name="files"]');
+            checkboxes.forEach(cb => cb.checked = select);
+        }
+        
+        function startStream(filename) {
+            const streamUrl = '/bip4u/stream/' + encodeURIComponent(filename);
+            const eventSource = new EventSource(streamUrl);
+            const logOutput = document.getElementById('log-output');
+            eventSource.onmessage = function(event) {
+                logOutput.textContent += event.data + '\n';
+                logOutput.scrollTop = logOutput.scrollHeight;
+            };
+            eventSource.onerror = function() {
+                logOutput.textContent += 'Stream ended or error occurred.\n';
+            };
+        }
+        
+        function loadStream(filename) {
+            fetch('/bip4u/view/' + encodeURIComponent(filename), {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => { throw new Error(text); });
+                }
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById('results').innerHTML = data.html;
+                const filenameEl = document.getElementById('stream-filename');
+                if (filenameEl) {
+                    const filenameAttr = filenameEl.getAttribute('data-filename');
+                    startStream(filenameAttr);
+                }
+            })
+            .catch(error => {
+                document.getElementById('results').innerHTML = '<p>' + error.message + '</p>';
+            });
+        }
+        
+        function downloadResults() {
+            const pre = document.querySelector('#results pre');
+            if (!pre) return;
+            const text = pre.textContent;
+            if (!text.trim()) return;  // Don't download if no content
+            
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            
+            const info = document.getElementById('download-info');
+            const now = new Date();
+            const timestamp = now.getFullYear() + '-' + (now.getMonth()+1).toString().padStart(2, '0') + '-' + now.getDate().toString().padStart(2, '0') + '_' + now.getHours().toString().padStart(2, '0') + '-' + now.getMinutes().toString().padStart(2, '0') + '-' + now.getSeconds().toString().padStart(2, '0') + '-' + now.getMilliseconds().toString().padStart(3, '0');
+            
+            let filename;
+            if (info) {
+                const type = info.getAttribute('data-type');
+                if (type === 'grep') {
+                    const pattern = info.getAttribute('data-pattern');
+                    filename = pattern.replace(/[^a-zA-Z0-9]/g, '_') + '_' + timestamp + '.txt';
+                } else if (type === 'stream') {
+                    const fname = info.getAttribute('data-filename');
+                    filename = fname.replace(/[^a-zA-Z0-9.]/g, '_') + '_' + timestamp + '.txt';
+                } else {
+                    filename = 'results_' + timestamp + '.txt';
+                }
+            } else {
+                filename = 'results_' + timestamp + '.txt';
+            }
+            
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
+        }
+        
+        document.querySelector('form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const selected = document.querySelectorAll('input[name="files"]:checked');
+            if (selected.length === 0) {
+                document.getElementById('results').innerHTML = '<p>Please select at least one file to search.</p>';
+                return;
+            }
+            const formData = new FormData(this);
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => { throw new Error(text); });
+                }
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById('results').innerHTML = data.html;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('results').innerHTML = '<p>' + error.message + '</p>';
+            });
+        });
+        
+        document.querySelector('form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const selected = document.querySelectorAll('input[name="files"]:checked');
+            if (selected.length === 0) {
+                document.getElementById('results').innerHTML = '<p>Please select at least one file to search.</p>';
+                return;
+            }
+            const formData = new FormData(this);
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.text().then(text => { throw new Error(text); });
+                }
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById('results').innerHTML = data.html;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('results').innerHTML = '<p>' + error.message + '</p>';
+            });
+        });
+    </script>
 </body>
 </html>
