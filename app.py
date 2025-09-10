@@ -33,6 +33,14 @@ def highlight_matches(text, pattern, case_insensitive=False):
         flags |= re.IGNORECASE
 
     try:
+        # First, color filenames (everything before the first colon on each line)
+        text = re.sub(
+            r'^([^:\n]+:)',
+            r'<span class="filename">\1</span>',
+            text,
+            flags=re.MULTILINE
+        )
+
         # Create regex pattern - escape special regex characters but keep word boundaries
         # This handles common grep patterns including regex special characters
         regex_pattern = re.escape(pattern)
@@ -163,6 +171,8 @@ def grep_selected():
                     filename_only = os.path.basename(gz_file)
                     # Replace (standard input) with the actual filename
                     modified_output = result.stdout.replace('(standard input):', f'{gz_file}:')
+                    # Normalize filename prefixes: replace filename- with filename: for consistency
+                    modified_output = re.sub(rf'{re.escape(gz_file)}-([^-:]*)', rf'{gz_file}:\1', modified_output)
                     all_results.append(modified_output)
             
             return '\n'.join(all_results)
@@ -180,13 +190,21 @@ def grep_selected():
             cmd.append(pattern)
             cmd.extend(files)
             result = subprocess.run(cmd, capture_output=True, text=True)
-            return result.stdout
+            # Normalize filename prefixes: replace filename- with filename: for consistency
+            output = result.stdout
+            for file_path in files:
+                output = re.sub(rf'{re.escape(file_path)}-([^-:]*)', rf'{file_path}:\1', output)
+            return output
     
     # Run for .log files
     output += run_grep(log_files, is_gz=False)
     
     # Run for .gz files
     output += run_grep(gz_files, is_gz=True)
+    
+    # Simplify filenames: remove LOG_DIR prefix
+    if output:
+        output = re.sub(rf'{re.escape(LOG_DIR)}/?', '', output)
     
     # Apply highlighting to the results
     highlighted_output = highlight_matches(output, pattern, case_insensitive=bool(case_insensitive))
@@ -258,6 +276,8 @@ def grep_all():
                         filename_only = os.path.basename(gz_file)
                         # Replace (standard input) with the actual filename
                         modified_output = result.stdout.replace('(standard input):', f'{gz_file}:')
+                        # Normalize filename prefixes: replace filename- with filename: for consistency
+                        modified_output = re.sub(rf'{re.escape(gz_file)}-([^-:]*)', rf'{gz_file}:\1', modified_output)
                         all_results.append(modified_output)
                 
                 return '\n'.join(all_results)
@@ -275,13 +295,21 @@ def grep_all():
                 cmd.append(pattern)
                 cmd.extend(files)
                 result = subprocess.run(cmd, capture_output=True, text=True)
-                return result.stdout
+                # Normalize filename prefixes: replace filename- with filename: for consistency
+                output = result.stdout
+                for file_path in files:
+                    output = re.sub(rf'{re.escape(file_path)}-([^-:]*)', rf'{file_path}:\1', output)
+                return output
         
         # Run for .log files
         output += run_grep(log_files, is_gz=False)
         
         # Run for .gz files
         output += run_grep(gz_files, is_gz=True)
+        
+        # Simplify filenames: remove LOG_DIR prefix
+        if output:
+            output = re.sub(rf'{re.escape(LOG_DIR)}/?', '', output)
         
         # Apply highlighting to the results
         highlighted_output = highlight_matches(output, pattern, case_insensitive=bool(case_insensitive))
@@ -331,6 +359,8 @@ def grep(filename):
             # Replace (standard input) with actual filename for gzipped files
             if output:
                 output = output.replace('(standard input):', f'{filepath}:')
+                # Normalize filename prefixes: replace filename- with filename: for consistency
+                output = re.sub(rf'{re.escape(filepath)}-([^-:]*)', rf'{filepath}:\1', output)
         else:
             cmd = ['grep', '-H']  # Add -H to show filename for regular files too
             if case_insensitive:
@@ -344,6 +374,12 @@ def grep(filename):
             cmd.extend([pattern, filepath])
             result = subprocess.run(cmd, capture_output=True, text=True)
             output = result.stdout
+            # Normalize filename prefixes: replace filename- with filename: for consistency
+            output = re.sub(rf'{re.escape(filepath)}-([^-:]*)', rf'{filepath}:\1', output)
+        
+        # Simplify filename: remove LOG_DIR prefix
+        if output:
+            output = re.sub(rf'{re.escape(LOG_DIR)}/?', '', output)
         
         # Apply highlighting to the results
         highlighted_output = highlight_matches(output, pattern, case_insensitive=bool(case_insensitive))
