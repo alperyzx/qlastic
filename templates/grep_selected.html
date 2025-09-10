@@ -3,20 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grep Results for Selected Files - {{ app_name }}</title>
+    <title>Search Results for Selected Files</title>
     <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #dddddd;
+            --highlight-bg: #f4f4f4;
+            --link-color: #007bff;
+            --link-hover: #0056b3;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1a1a1a;
+                --text-color: #e0e0e0;
+                --border-color: #404040;
+                --highlight-bg: #2d2d2d;
+                --link-color: #4dabf7;
+                --link-hover: #74c0fc;
+            }
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1, p {
+            color: var(--text-color);
+        }
+
         pre {
-            background-color: #f4f4f4;
-            padding: 10px;
-            border: 1px solid #ddd;
+            background-color: var(--highlight-bg);
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
             overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: var(--text-color);
+        }
+
+        .highlight {
+            background-color: #ffff00;
+            color: #000;
+            font-weight: bold;
+            padding: 2px 0;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .highlight {
+                background-color: #ffeb3b;
+                color: #000;
+            }
+        }
+
+        a {
+            color: var(--link-color);
+            text-decoration: none;
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--highlight-bg);
+            transition: background-color 0.2s;
+        }
+
+        a:hover {
+            background-color: var(--border-color);
+            color: var(--link-hover);
         }
     </style>
 </head>
 <body>
-    <h1>Grep Results for "{{ pattern }}" in Selected Files ({{ app_name }})</h1>
+    <h1>Search Results for "{{ pattern }}" in Selected Files</h1>
     <p>Files searched: {{ selected_files|join(', ') }}</p>
-    <pre>{{ results }}</pre>
+    <pre>{{ results|safe }}</pre>
     <a href="{{ url_for('main.index') }}">Back to Files</a>
 </body>
 </html>

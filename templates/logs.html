@@ -3,18 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Logs for {{ server }} - {{ app_name }}</title>
+    <title>Logs for {{ server }}</title>
     <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #dddddd;
+            --highlight-bg: #f4f4f4;
+            --link-color: #007bff;
+            --link-hover: #0056b3;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1a1a1a;
+                --text-color: #e0e0e0;
+                --border-color: #404040;
+                --highlight-bg: #2d2d2d;
+                --link-color: #4dabf7;
+                --link-hover: #74c0fc;
+            }
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: var(--text-color);
+        }
+
         pre {
-            background-color: #f4f4f4;
-            padding: 10px;
-            border: 1px solid #ddd;
+            background-color: var(--highlight-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 15px;
             overflow-x: auto;
+            color: var(--text-color);
+        }
+
+        a {
+            color: var(--link-color);
+            text-decoration: none;
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--highlight-bg);
+            transition: background-color 0.2s;
+        }
+
+        a:hover {
+            background-color: var(--border-color);
+            color: var(--link-hover);
         }
     </style>
 </head>
 <body>
-    <h1>Logs for {{ server }} ({{ app_name }})</h1>
+    <h1>Logs for {{ server }}</h1>
     <pre>{{ logs }}</pre>
     <a href="{{ url_for('main.index') }}">Back to Files</a>
 </body>

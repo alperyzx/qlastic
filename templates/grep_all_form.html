@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grep All Files - {{ app_name }}</title>
+    <title>Search All Files</title>
     <style>
         label[for="case_insensitive"] { display: none; }
         input#case_insensitive:hover + label { display: inline; }
     </style>
 </head>
 <body>
-    <h1>Grep in All Log Files ({{ app_name }})</h1>
+    <h1>Search in All Log Files</h1>
     <form action="{{ url_for('main.grep_all') }}" method="post">
         <label for="pattern">Pattern:</label>
         <input type="text" name="pattern" id="pattern" required>

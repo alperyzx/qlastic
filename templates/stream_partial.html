@@ -1,5 +1,42 @@
-<h1>Real-time Stream: {{ filename }} ({{ app_name }})</h1>
-<div id="log-container" style="background-color: #f4f4f4; padding: 10px; border: 1px solid #ddd; height: 400px; overflow-y: scroll; font-family: monospace;">
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-color: #333333;
+        --border-color: #dddddd;
+        --highlight-bg: #f4f4f4;
+        --link-color: #007bff;
+        --link-hover: #0056b3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg-color: #1a1a1a;
+            --text-color: #e0e0e0;
+            --border-color: #404040;
+            --highlight-bg: #2d2d2d;
+            --link-color: #4dabf7;
+            --link-hover: #74c0fc;
+        }
+    }
+
+    #log-container {
+        background-color: var(--highlight-bg);
+        padding: 10px;
+        border: 1px solid var(--border-color);
+        height: 400px;
+        overflow-y: scroll;
+        font-family: monospace;
+        color: var(--text-color);
+    }
+
+    #log-output {
+        color: var(--text-color);
+        margin: 0;
+    }
+</style>
+
+<h1>Real-time Stream: {{ filename }}</h1>
+<div id="log-container">
     <pre id="log-output"></pre>
 </div>
 <button onclick="downloadResults()">Save Results</button>

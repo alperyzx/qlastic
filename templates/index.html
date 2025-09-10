@@ -5,48 +5,321 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ app_name }} Log Viewer</title>
     <style>
-        label[for="case_insensitive"] { display: none; }
-        input#case_insensitive:hover + label { display: inline; }
+        :root {
+            /* Light theme variables */
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --border-color: #dddddd;
+            --input-bg: #ffffff;
+            --input-border: #cccccc;
+            --button-bg: #f8f9fa;
+            --button-border: #cccccc;
+            --button-hover: #e9ecef;
+            --highlight-bg: #f9f9f9;
+            --highlight-border: #e9ecef;
+            --checkbox-bg: #ffffff;
+            --link-color: #007bff;
+            --link-hover: #0056b3;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                /* Dark theme variables */
+                --bg-color: #1a1a1a;
+                --text-color: #e0e0e0;
+                --border-color: #404040;
+                --input-bg: #2d2d2d;
+                --input-border: #555555;
+                --button-bg: #3d3d3d;
+                --button-border: #555555;
+                --button-hover: #4d4d4d;
+                --highlight-bg: #2d2d2d;
+                --highlight-border: #404040;
+                --checkbox-bg: #2d2d2d;
+                --link-color: #4dabf7;
+                --link-hover: #74c0fc;
+            }
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1, h2, h3 {
+            color: var(--text-color);
+        }
+
         .file-list { list-style: none; padding: 0; }
         .file-list li { margin: 5px 0; }
+
+        .form-container {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .search-params, .file-selection {
+            flex: 1;
+            min-width: 300px;
+            background-color: var(--highlight-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .form-container {
+                flex-direction: column;
+                gap: 20px;
+            }
+            .search-params, .file-selection {
+                min-width: auto;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: inline-block;
+            width: 120px;
+            margin-right: 10px;
+            color: var(--text-color);
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"] {
+            width: 150px;
+            padding: 8px 12px;
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+        }
+
+        .form-group input[type="text"]:focus,
+        .form-group input[type="number"]:focus {
+            outline: none;
+            border-color: var(--link-color);
+            box-shadow: 0 0 0 2px rgba(77, 171, 247, 0.2);
+        }
+
+        .checkbox-group {
+            margin: 10px 0;
+        }
+
+        .form-group input[type="checkbox"] {
+            margin-left: 15px;
+            transform: scale(1.2);
+            accent-color: var(--link-color);
+        }
+
+        .form-group label[for="select_all"] {
+            display: inline;
+            margin-left: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1.1em;
+            color: var(--text-color);
+        }
+
+        .button-group {
+            margin: 15px 0;
+            text-align: left;
+        }
+
+        .button-group button {
+            background-color: var(--button-bg);
+            border: 1px solid var(--button-border);
+            color: var(--text-color);
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .button-group button:hover {
+            background-color: var(--button-hover);
+        }
+
+        .button-group button[type="submit"] {
+            background-color: var(--link-color);
+            color: white;
+            border-color: var(--link-color);
+        }
+
+        .button-group button:disabled {
+            background-color: var(--border-color) !important;
+            color: var(--text-color) !important;
+            cursor: not-allowed !important;
+            opacity: 0.5 !important;
+        }
+
+        .file-list-container {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            background-color: var(--highlight-bg);
+            border-radius: 4px;
+        }
+
+        .file-list li {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+        }
+
+        .file-list li:last-child {
+            border-bottom: none;
+        }
+
+        .file-list input[type="checkbox"] {
+            margin-right: 10px;
+            accent-color: var(--link-color);
+        }
+
+        .file-list a {
+            color: var(--link-color);
+            text-decoration: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+            margin-left: auto;
+        }
+
+        .file-list a:hover {
+            background-color: var(--button-hover);
+            color: var(--link-hover);
+        }
+
+        pre {
+            background-color: var(--highlight-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 15px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: var(--text-color);
+        }
+
+        .highlight {
+            background-color: #ffff00;
+            color: #000;
+            font-weight: bold;
+            padding: 2px 0;
+        }
+
+        /* Dark theme specific adjustments */
+        @media (prefers-color-scheme: dark) {
+            .highlight {
+                background-color: #ffeb3b;
+                color: #000;
+            }
+        }
     </style>
 </head>
 <body>
     <h1>{{ app_name }} Log Files</h1>
     
-    <h2>Grep Selected Files</h2>
     <form action="{{ url_for('main.grep_selected') }}" method="post">
-        <label for="pattern">Pattern:</label>
-        <input type="text" name="pattern" id="pattern" required style="width: 200px;">
-        <input type="checkbox" name="case_insensitive" id="case_insensitive" title="Perform case-insensitive search">
-        <label for="case_insensitive">Case Insensitive</label><br><br>
-        
-        <label for="max_results" title="Leave empty to show all matches">Max Results:</label>
-        <input type="number" name="max_results" id="max_results" min="1" max="500" style="width: 60px;">
-        <label for="before" title="Number of lines to show before each match">Lines Before:</label>
-        <input type="number" name="before" id="before" min="0" value="0" max="500" style="width: 60px;">
-        <label for="after" title="Number of lines to show after each match">Lines After:</label>
-        <input type="number" name="after" id="after" min="0" value="0" max="500" style="width: 60px;"><br><br>
-        
-        <h3>Select Files:</h3>
-        <button type="button" onclick="selectAll(true)">Select All</button>
-        <button type="button" onclick="selectAll(false)">Deselect All</button>
-        <ul class="file-list">
-            {% for file in files %}
-            <li>
-                <input type="checkbox" name="files" value="{{ file }}" id="file_{{ loop.index }}">
-                <label for="file_{{ loop.index }}">{{ file }}</label>
-                <a href="#" onclick="loadStream('{{ file }}')">Stream</a>
-            </li>
-            {% endfor %}
-        </ul>
-        <button type="submit">Search Selected Files</button>
+        <div class="form-container">
+            <!-- Left Column: File Selection -->
+            <div class="file-selection">
+                <div class="form-group">
+                    <input type="checkbox" name="select_all" id="select_all" onchange="toggleAllFiles(this.checked)">
+                    <label for="select_all" style="display: inline; margin-left: 5px; font-weight: bold;">Select All Files</label>
+                </div>
+                
+                <div class="file-list-container">
+                    <ul class="file-list">
+                        {% for file in files %}
+                        <li>
+                            <input type="checkbox" name="files" value="{{ file }}" id="file_{{ loop.index }}">
+                            <label for="file_{{ loop.index }}">{{ file }}</label>
+                            {% if not file.endswith('.gz') %}
+                            <a href="#" onclick="loadStream('{{ file }}')">Stream</a>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Right Column: Search Parameters -->
+            <div class="search-params">
+                <h3>Search Parameters</h3>
+                
+                <div class="form-group">
+                    <label for="pattern">Pattern:</label>
+                    <input type="text" name="pattern" id="pattern" required>
+                    <input type="checkbox" name="case_insensitive" id="case_insensitive" title="Perform case-insensitive search" style="margin-left: 15px;">
+                    <label for="case_insensitive" style="display: inline; margin-left: 5px;">Case Insensitive</label>
+                </div>
+                
+                <div class="form-group">
+                    <label for="max_results" title="Leave empty to show all matches">Max Results:</label>
+                    <input type="number" name="max_results" id="max_results" min="1" max="500">
+                </div>
+                
+                <div class="form-group">
+                    <label for="before" title="Number of lines to show before each match">Lines Before:</label>
+                    <input type="number" name="before" id="before" min="0" value="0" max="500">
+                </div>
+                
+                <div class="form-group">
+                    <label for="after" title="Number of lines to show after each match">Lines After:</label>
+                    <input type="number" name="after" id="after" min="0" value="0" max="500">
+                </div>
+                
+                <div class="button-group">
+                    <button type="submit">Search</button>
+                </div>
+            </div>
+        </div>
     </form>
     <div id="results"></div>
     <script>
-        function selectAll(select) {
+        function toggleAllFiles(select) {
             const checkboxes = document.querySelectorAll('input[name="files"]');
             checkboxes.forEach(cb => cb.checked = select);
+            
+            // Update the label text based on state
+            const label = document.querySelector('label[for="select_all"]');
+            if (select) {
+                label.textContent = 'Deselect All Files';
+            } else {
+                label.textContent = 'Select All Files';
+            }
+            
+            // Update button state
+            updateSearchButton();
+        }
+        
+        function updateSearchButton() {
+            const selected = document.querySelectorAll('input[name="files"]:checked');
+            const button = document.querySelector('button[type="submit"]');
+            
+            if (selected.length === 0) {
+                button.disabled = true;
+                button.style.opacity = '0.5';
+                button.style.cursor = 'not-allowed';
+                button.title = 'Please select at least one file to search';
+            } else {
+                button.disabled = false;
+                button.style.opacity = '1';
+                button.style.cursor = 'pointer';
+                button.title = '';
+            }
         }
         
         function startStream(filename) {
@@ -132,7 +405,7 @@
             e.preventDefault();
             const selected = document.querySelectorAll('input[name="files"]:checked');
             if (selected.length === 0) {
-                document.getElementById('results').innerHTML = '<p>Please select at least one file to search.</p>';
+                document.getElementById('results').innerHTML = '<p style="color: var(--text-color); background-color: var(--highlight-bg); border: 1px solid var(--border-color); border-radius: 4px; padding: 15px; margin: 10px 0;">Please select at least one file to search.</p>';
                 return;
             }
             const formData = new FormData(this);
@@ -154,37 +427,18 @@
             })
             .catch(error => {
                 console.error('Error:', error);
-                document.getElementById('results').innerHTML = '<p>' + error.message + '</p>';
+                document.getElementById('results').innerHTML = '<p style="color: var(--text-color); background-color: var(--highlight-bg); border: 1px solid var(--border-color); border-radius: 4px; padding: 15px; margin: 10px 0;">' + error.message + '</p>';
             });
         });
         
-        document.querySelector('form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const selected = document.querySelectorAll('input[name="files"]:checked');
-            if (selected.length === 0) {
-                document.getElementById('results').innerHTML = '<p>Please select at least one file to search.</p>';
-                return;
-            }
-            const formData = new FormData(this);
-            fetch(this.action, {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            })
-            .then(response => {
-                if (!response.ok) {
-                    return response.text().then(text => { throw new Error(text); });
-                }
-                return response.json();
-            })
-            .then(data => {
-                document.getElementById('results').innerHTML = data.html;
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                document.getElementById('results').innerHTML = '<p>' + error.message + '</p>';
+        // Initialize button state on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateSearchButton();
+            
+            // Add event listeners to individual file checkboxes
+            const checkboxes = document.querySelectorAll('input[name="files"]');
+            checkboxes.forEach(cb => {
+                cb.addEventListener('change', updateSearchButton);
             });
         });
     </script>
