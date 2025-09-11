@@ -27,9 +27,6 @@ A modern, responsive web-based log viewer built with Flask that can discover, di
    ```bash
    # Recommended: Run with Gunicorn (production-like development)
    ./run.sh gunicorn
-
-   # Alternative: Run with Flask (traditional development)
-   ./run.sh flask
    ```
 
 3. **Access the application**:
@@ -54,7 +51,6 @@ The `run.sh` script provides convenient commands:
 ```bash
 ./run.sh setup       # Initial setup (venv + dependencies)
 ./run.sh gunicorn    # Run with Gunicorn (recommended)
-./run.sh flask       # Run with Flask (traditional)
 ./run.sh install     # Update dependencies
 ./run.sh help        # Show all available commands
 ```
