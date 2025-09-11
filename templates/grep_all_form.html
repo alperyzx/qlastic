@@ -11,7 +11,7 @@
 </head>
 <body>
     <h1>Search in All Log Files</h1>
-    <form action="{{ url_for('main.grep_all') }}" method="post">
+    <form action="{{ url_for(app_name + '.grep_all') }}" method="post">
         <label for="pattern">Pattern:</label>
         <input type="text" name="pattern" id="pattern" required>
         <input type="checkbox" name="case_insensitive" id="case_insensitive" title="Perform case-insensitive search">
@@ -26,6 +26,6 @@
         
         <button type="submit">Search</button>
     </form>
-    <a href="{{ url_for('main.index') }}">Back to Files</a>
+    <a href="{{ url_for(app_name + '.index') }}">Back to Files</a>
 </body>
 </html>

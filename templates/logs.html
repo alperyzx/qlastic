@@ -88,6 +88,6 @@
 <body>
     <h1>Logs for {{ server }}</h1>
     <pre>{{ logs }}</pre>
-    <a href="{{ url_for('main.index') }}">Back to Files</a>
+    <a href="{{ url_for(app_name + '.index') }}">Back to Files</a>
 </body>
 </html>

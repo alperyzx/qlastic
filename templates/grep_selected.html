@@ -83,6 +83,6 @@
     <h1>Search Results for "{{ pattern }}" in Selected Files</h1>
     <p>Files searched: {{ selected_files|join(', ') }}</p>
     <pre>{{ results|safe }}</pre>
-    <a href="{{ url_for('main.index') }}">Back to Files</a>
+    <a href="{{ url_for(app_name + '.index') }}">Back to Files</a>
 </body>
 </html>

@@ -78,7 +78,7 @@
 <div id="stream-filename" data-filename="{{ filename }}"></div>
 
 <script>
-    const streamUrl = "{{ url_for('main.stream', filename=filename) }}";
+    const streamUrl = "{{ url_for(app_name + '.stream', filename=filename) }}";
     const eventSource = new EventSource(streamUrl);
     const logOutput = document.getElementById('log-output');
     const stopButton = document.getElementById('stop-button');

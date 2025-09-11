@@ -111,14 +111,14 @@
         <pre id="log-output"></pre>
     </div>
     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
-        <a href="{{ url_for('main.index') }}">Back to Files</a>
+        <a href="{{ url_for(app_name + '.index') }}">Back to Files</a>
         <div id="controls" style="display: none;">
             <button id="stop-button" onclick="stopStream()" style="background-color: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Stop Stream</button>
         </div>
     </div>
 
     <script>
-        const streamUrl = "{{ url_for('main.stream', filename=filename) }}";
+        const streamUrl = "{{ url_for(app_name + '.stream', filename=filename) }}";
         const eventSource = new EventSource(streamUrl);
         const logOutput = document.getElementById('log-output');
         const stopButton = document.getElementById('stop-button');

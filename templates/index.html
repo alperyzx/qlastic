@@ -418,7 +418,7 @@
 <body>
     <h1>{{ app_name }} Log Files</h1>
     
-    <form action="{{ url_for('main.grep_selected') }}" method="post">
+    <form action="{{ url_for(app_name + '.grep_selected') }}" method="post">
         <div class="form-container">
             <!-- Left Column: Search Parameters -->
             <div class="search-params">
@@ -727,7 +727,7 @@
         
         function startStream(filename) {
             console.log('startStream called with filename:', filename);
-            const streamUrl = '{{ url_for("main.stream", filename="PLACEHOLDER") }}'.replace('PLACEHOLDER', encodeURIComponent(filename));
+            const streamUrl = '{{ url_for(app_name + ".stream", filename="PLACEHOLDER") }}'.replace('PLACEHOLDER', encodeURIComponent(filename));
             console.log('Stream URL:', streamUrl);
             const eventSource = new EventSource(streamUrl);
             const logOutput = document.getElementById('log-output');
@@ -820,7 +820,7 @@
         
         function loadStream(filename) {
             console.log('loadStream called with filename:', filename);
-            fetch('{{ url_for("main.view", filename="PLACEHOLDER") }}'.replace('PLACEHOLDER', encodeURIComponent(filename)), {
+            fetch('{{ url_for(app_name + ".view", filename="PLACEHOLDER") }}'.replace('PLACEHOLDER', encodeURIComponent(filename)), {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest'
                 }

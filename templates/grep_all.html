@@ -89,7 +89,7 @@
 <body>
     <h1>Search Results for "{{ pattern }}" in All Files</h1>
     <pre>{{ results }}</pre>
-    <a href="{{ url_for('main.grep_all') }}">Search Again</a>
-    <a href="{{ url_for('main.index') }}">Back to Files</a>
+    <a href="{{ url_for(app_name + '.grep_all') }}">Search Again</a>
+    <a href="{{ url_for(app_name + '.index') }}">Back to Files</a>
 </body>
 </html>

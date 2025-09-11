@@ -27,6 +27,9 @@ A modern, responsive web-based log viewer built with Flask that can discover, di
    ```bash
    # Recommended: Run with Gunicorn (production-like development)
    ./run.sh gunicorn
+
+   # Alternative: Run with Flask (traditional development)
+   ./run.sh flask
    ```
 
 3. **Access the application**:
@@ -38,10 +41,15 @@ A modern, responsive web-based log viewer built with Flask that can discover, di
 Edit `config.ini` to customize:
 ```ini
 [app]
-APP_NAME = your_app_name
-APP_DIR = needed to locate venv
-LOG_DIR = /path/to/your/log/directory
 PORT = 8080
+APP_DIR = needed to locate venv
+
+APP_NAME_1 = your_app_name_1
+LOG_DIR_1 = /path/to/your/app1/log/directory
+
+APP_NAME_2 = your_app_name_2
+LOG_DIR_2 = /path/to/your/app2/log/directory
+
 ```
 
 ## Development Commands
@@ -51,6 +59,7 @@ The `run.sh` script provides convenient commands:
 ```bash
 ./run.sh setup       # Initial setup (venv + dependencies)
 ./run.sh gunicorn    # Run with Gunicorn (recommended)
+./run.sh flask       # Run with Flask (traditional)
 ./run.sh install     # Update dependencies
 ./run.sh help        # Show all available commands
 ```
