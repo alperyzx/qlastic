@@ -187,6 +187,16 @@
             white-space: nowrap;
         }
 
+        .form-group label[for="show_unzipped"] {
+            display: inline;
+            margin-left: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1.1em;
+            color: var(--text-color);
+            white-space: nowrap;
+        }
+
         .button-group {
             margin: 8px 0 5px 0;
             text-align: left;
@@ -230,6 +240,7 @@
             border-radius: 4px;
             scrollbar-width: thin;
             scrollbar-color: var(--border-color) var(--highlight-bg);
+            position: relative;
         }
 
         .file-list-container::-webkit-scrollbar {
@@ -248,6 +259,37 @@
 
         .file-list-container::-webkit-scrollbar-thumb:hover {
             background: var(--text-color);
+        }
+
+        .file-controls {
+            margin-top: 15px;
+            padding: 8px 12px;
+            background-color: var(--highlight-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .file-controls input[type="checkbox"] {
+            margin: 0;
+            transform: scale(1.1);
+            accent-color: var(--link-color);
+        }
+
+        .file-controls label {
+            margin-left: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9em;
+            white-space: nowrap;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
         }
 
         /* File search styling */
@@ -420,7 +462,7 @@
                     <ul class="file-list">
                         {% for file in files %}
                         <li>
-                            <input type="checkbox" name="files" value="{{ file }}" id="file_{{ loop.index }}">
+                            <input type="checkbox" name="files" value="{{ file }}" id="file_{{ loop.index }}" onchange="handleFileSelection(this)">
                             <label for="file_{{ loop.index }}">{{ file }}</label>
                             {% if not file.endswith('.gz') %}
                             <a href="#" onclick="loadStream('{{ file }}')">Stream</a>
@@ -430,32 +472,155 @@
                     </ul>
                 </div>
                 
-                <!-- Select All Button moved below -->
-                <div class="form-group" style="margin-top: 25px; text-align: left;">
-                    <input type="checkbox" name="select_all" id="select_all" onchange="toggleAllFiles(this.checked)">
-                    <label for="select_all" style="display: inline; margin-left: 5px; font-weight: bold;">Select All Files</label>
+                <!-- File controls positioned below the list -->
+                <div class="file-controls">
+                    <div class="control-group">
+                        <input type="checkbox" name="select_all" id="select_all" onchange="toggleAllFiles(this.checked)">
+                        <label for="select_all">Select Files</label>
+                    </div>
+                    
+                    <div class="control-group">
+                        <input type="checkbox" name="show_unzipped" id="show_unzipped" onchange="toggleUnzippedFiles(this.checked)">
+                        <label for="show_unzipped">Hide Zipped Files</label>
+                    </div>
                 </div>
             </div>
         </div>
     </form>
     <div id="results"></div>
     <script>
-        function toggleAllFiles(select) {
-            // Only toggle visible (non-filtered) checkboxes
+        function toggleUnzippedFiles(showOnlyUnzipped) {
             const fileItems = document.querySelectorAll('.file-list li');
+            const selectAllCheckbox = document.getElementById('select_all');
+            const selectAllLabel = document.querySelector('label[for="select_all"]');
+            const fileSearchInput = document.getElementById('file_search');
+            const currentSearchTerm = fileSearchInput.value.toLowerCase();
+            
+            let visibleCount = 0;
+            let checkedVisibleCount = 0;
+            
             fileItems.forEach(item => {
-                if (item.style.display !== 'none') {
-                    const checkbox = item.querySelector('input[name="files"]');
-                    checkbox.checked = select;
+                const label = item.querySelector('label');
+                const fileName = label.textContent;
+                const isGzipped = fileName.endsWith('.gz');
+                const matchesSearch = currentSearchTerm === '' || fileName.toLowerCase().includes(currentSearchTerm);
+                
+                // Show item if it matches both filters (unzipped only + search term)
+                const shouldShow = (!showOnlyUnzipped || !isGzipped) && matchesSearch;
+                
+                if (shouldShow) {
+                    item.style.display = '';
+                    visibleCount++;
+                    
+                    const checkbox = item.querySelector('input[type="checkbox"]');
+                    if (checkbox.checked) {
+                        checkedVisibleCount++;
+                    }
+                } else {
+                    item.style.display = 'none';
+                    // Uncheck hidden files
+                    const checkbox = item.querySelector('input[type="checkbox"]');
+                    checkbox.checked = false;
                 }
             });
             
-            // Update the label text based on state
-            const label = document.querySelector('label[for="select_all"]');
-            if (select) {
-                label.textContent = 'Deselect All Files';
+            // Update Select All checkbox state based on visible items
+            if (visibleCount === 0) {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.disabled = true;
+                selectAllLabel.textContent = 'No files match filter';
+                selectAllLabel.style.opacity = '0.5';
             } else {
-                label.textContent = 'Select All Files';
+                selectAllCheckbox.disabled = false;
+                selectAllLabel.style.opacity = '1';
+                
+                if (checkedVisibleCount === visibleCount && visibleCount > 0) {
+                    selectAllLabel.textContent = `Deselect Files (${visibleCount})`;
+                    selectAllCheckbox.checked = true;
+                } else if (checkedVisibleCount === 0) {
+                    selectAllLabel.textContent = `Select Files (${visibleCount})`;
+                    selectAllCheckbox.checked = false;
+                } else {
+                    selectAllLabel.textContent = `Select Files (${visibleCount})`;
+                    selectAllCheckbox.checked = false;
+                }
+            }
+            
+            // Update search button state
+            updateSearchButton();
+        }
+        
+        function handleFileSelection(checkbox) {
+            const selected = document.querySelectorAll('input[name="files"]:checked');
+            
+            // If trying to select more than 5 files, prevent it
+            if (checkbox.checked && selected.length > 5) {
+                checkbox.checked = false;
+                alert('Maximum 5 files can be selected for search. Please deselect some files first.');
+                return;
+            }
+            
+            // Update button state
+            updateSearchButton();
+        }
+        
+        function toggleAllFiles(select) {
+            const fileItems = document.querySelectorAll('.file-list li');
+            const showUnzippedCheckbox = document.getElementById('show_unzipped');
+            const showOnlyUnzipped = showUnzippedCheckbox.checked;
+            const fileSearchInput = document.getElementById('file_search');
+            const currentSearchTerm = fileSearchInput.value.toLowerCase();
+            
+            let visibleCount = 0;
+            let selectedCount = 0;
+            
+            // First pass: count how many would be selected
+            fileItems.forEach(item => {
+                const label = item.querySelector('label');
+                const fileName = label.textContent;
+                const isGzipped = fileName.endsWith('.gz');
+                const matchesSearch = currentSearchTerm === '' || fileName.toLowerCase().includes(currentSearchTerm);
+                const matchesUnzippedFilter = !showOnlyUnzipped || !isGzipped;
+                
+                if (item.style.display !== 'none' && matchesSearch && matchesUnzippedFilter) {
+                    visibleCount++;
+                    if (select) selectedCount++;
+                }
+            });
+            
+            // If trying to select more than 5 files, limit to 5
+            if (select && selectedCount > 5) {
+                selectedCount = 5;
+                alert('Only the first 5 visible files will be selected due to the 5-file limit.');
+            }
+            
+            // Second pass: apply selection
+            let currentSelected = 0;
+            fileItems.forEach(item => {
+                const label = item.querySelector('label');
+                const fileName = label.textContent;
+                const isGzipped = fileName.endsWith('.gz');
+                const matchesSearch = currentSearchTerm === '' || fileName.toLowerCase().includes(currentSearchTerm);
+                const matchesUnzippedFilter = !showOnlyUnzipped || !isGzipped;
+                
+                if (item.style.display !== 'none' && matchesSearch && matchesUnzippedFilter) {
+                    const checkbox = item.querySelector('input[name="files"]');
+                    if (select && currentSelected < 5) {
+                        checkbox.checked = true;
+                        currentSelected++;
+                    } else if (!select) {
+                        checkbox.checked = false;
+                    }
+                }
+            });
+            
+            // Update the label text
+            const label = document.querySelector('label[for="select_all"]');
+            const selected = document.querySelectorAll('input[name="files"]:checked');
+            if (select) {
+                label.textContent = `Deselect Files (${selected.length}/5)`;
+            } else {
+                label.textContent = `Select Files (${selected.length}/5)`;
             }
             
             // Update button state
@@ -466,6 +631,8 @@
             const fileItems = document.querySelectorAll('.file-list li');
             const selectAllCheckbox = document.getElementById('select_all');
             const selectAllLabel = document.querySelector('label[for="select_all"]');
+            const showUnzippedCheckbox = document.getElementById('show_unzipped');
+            const showOnlyUnzipped = showUnzippedCheckbox.checked;
             const totalFiles = fileItems.length;
             
             let visibleCount = 0;
@@ -475,18 +642,20 @@
                 const label = item.querySelector('label');
                 const fileName = label.textContent.toLowerCase();
                 const searchLower = searchTerm.toLowerCase();
+                const isGzipped = label.textContent.endsWith('.gz');
                 
-                if (fileName.includes(searchLower)) {
+                // Check if file matches both search term and unzipped filter
+                const matchesSearch = fileName.includes(searchLower);
+                const matchesUnzippedFilter = !showOnlyUnzipped || !isGzipped;
+                
+                if (matchesSearch && matchesUnzippedFilter) {
                     item.style.display = '';
                     visibleCount++;
                     
                     const checkbox = item.querySelector('input[type="checkbox"]');
-                    // Automatically select files that match the filter
-                    if (searchTerm.trim() !== '') {
+                    // Automatically select files that match the filter (up to 5 files)
+                    if (searchTerm.trim() !== '' && checkedVisibleCount < 5) {
                         checkbox.checked = true;
-                    }
-                    
-                    if (checkbox.checked) {
                         checkedVisibleCount++;
                     }
                 } else {
@@ -508,13 +677,13 @@
                 selectAllLabel.style.opacity = '1';
                 
                 if (checkedVisibleCount === visibleCount && visibleCount > 0) {
-                    selectAllLabel.textContent = `Deselect All Files (${visibleCount}/${totalFiles})`;
+                    selectAllLabel.textContent = `Deselect Files (${visibleCount}/${totalFiles})`;
                     selectAllCheckbox.checked = true;
                 } else if (checkedVisibleCount === 0) {
-                    selectAllLabel.textContent = `Select All Files (${visibleCount}/${totalFiles})`;
+                    selectAllLabel.textContent = `Select Files (${visibleCount}/${totalFiles})`;
                     selectAllCheckbox.checked = false;
                 } else {
-                    selectAllLabel.textContent = `Select All Files (${visibleCount}/${totalFiles})`;
+                    selectAllLabel.textContent = `Select Files (${visibleCount}/${totalFiles})`;
                     selectAllCheckbox.checked = false;
                 }
             }
@@ -526,17 +695,28 @@
         function updateSearchButton() {
             const selected = document.querySelectorAll('input[name="files"]:checked');
             const button = document.querySelector('button[type="submit"]');
+            const selectAllLabel = document.querySelector('label[for="select_all"]');
             
             if (selected.length === 0) {
                 button.disabled = true;
                 button.style.opacity = '0.5';
                 button.style.cursor = 'not-allowed';
                 button.title = 'Please select at least one file to search';
+                selectAllLabel.textContent = 'Select Files';
+            } else if (selected.length > 5) {
+                button.disabled = true;
+                button.style.opacity = '0.5';
+                button.style.cursor = 'not-allowed';
+                button.title = 'Maximum 5 files can be selected for search';
+                selectAllLabel.textContent = `Select Files (${selected.length}/5 - Limit reached!)`;
+                selectAllLabel.style.color = '#dc3545'; // Red color for warning
             } else {
                 button.disabled = false;
                 button.style.opacity = '1';
                 button.style.cursor = 'pointer';
                 button.title = '';
+                selectAllLabel.textContent = `Select Files (${selected.length}/5)`;
+                selectAllLabel.style.color = ''; // Reset color
             }
         }
         
