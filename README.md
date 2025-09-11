@@ -5,7 +5,7 @@ A modern, responsive web-based log viewer built with Flask that can discover, di
 ## Features
 
 - 🔍 **Advanced Grep Search** - Search through log files with context lines
-- 📁 **Recursive Directory Discovery** - Automatically finds all `.log` and `.log.gz` files in subdirectories
+- 📁 **Recursive Directory Discovery** - Automatically finds all `.log` and `.gz` files in subdirectories
 - 📺 **Real-time Streaming** - Live tailing of log files
 - 🌙 **Dark Mode Support** - Modern UI with light/dark theme toggle
 - 📱 **Responsive Design** - Works on desktop and mobile devices

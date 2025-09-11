@@ -72,7 +72,7 @@ def index():
     files = []
     for root, dirs, filenames in os.walk(LOG_DIR):
         for filename in filenames:
-            if filename.endswith('.log') or filename.endswith('.log.gz'):
+            if filename.endswith('.log') or filename.endswith('.gz'):
                 # Get relative path from LOG_DIR
                 rel_path = os.path.relpath(os.path.join(root, filename), LOG_DIR)
                 files.append(rel_path)
@@ -133,7 +133,7 @@ def grep_selected():
     all_files = []
     for root, dirs, filenames in os.walk(LOG_DIR):
         for filename in filenames:
-            if filename.endswith('.log') or filename.endswith('.log.gz'):
+            if filename.endswith('.log') or filename.endswith('.gz'):
                 rel_path = os.path.relpath(os.path.join(root, filename), LOG_DIR)
                 all_files.append(rel_path)
     
@@ -250,7 +250,7 @@ def grep_all():
         all_files = []
         for root, dirs, filenames in os.walk(LOG_DIR):
             for filename in filenames:
-                if filename.endswith('.log') or filename.endswith('.log.gz'):
+                if filename.endswith('.log') or filename.endswith('.gz'):
                     rel_path = os.path.relpath(os.path.join(root, filename), LOG_DIR)
                     all_files.append(os.path.join(LOG_DIR, rel_path))
         
