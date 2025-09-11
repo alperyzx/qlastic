@@ -1,11 +1,14 @@
 [app]
-# Application name - this will be used as the URL prefix
-APP_NAME = bip4u
+# required to install python env
 APP_DIR = /Users/alper/Projects/qlastic
 
+# First application
+APP_NAME_1 = lethe
+LOG_DIR_1 = /Users/alper/Projects/lethe/logs
 
-# Directory containing log files
-LOG_DIR = /home/alper/projects/qlastic/logs
+# Second application  
+APP_NAME_2 = triz
+LOG_DIR_2 = /Users/alper/Projects/triz/logs
 
 # Port number for the web server
 PORT = 8080
