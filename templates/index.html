@@ -434,6 +434,8 @@
                 <div class="form-group">
                     <label for="max_results" title="Leave empty to show all matches">Max Results:</label>
                     <input type="number" name="max_results" id="max_results" min="1" max="500">
+                    <input type="checkbox" name="reverse_search" id="reverse_search" title="Search from bottom to top (reverse order)" style="margin-left: 15px;">
+                    <label for="reverse_search" style="display: none;">Reverse Search</label>
                 </div>
                 
                 <div class="form-group">
@@ -553,10 +555,10 @@
         function handleFileSelection(checkbox) {
             const selected = document.querySelectorAll('input[name="files"]:checked');
             
-            // If trying to select more than 5 files, prevent it
-            if (checkbox.checked && selected.length > 5) {
+            // If trying to select more than 50 files, prevent it
+            if (checkbox.checked && selected.length > 50) {
                 checkbox.checked = false;
-                alert('Maximum 5 files can be selected for search. Please deselect some files first.');
+                alert('Maximum 50 files can be selected for search. Please deselect some files first.');
                 return;
             }
             
@@ -588,10 +590,10 @@
                 }
             });
             
-            // If trying to select more than 5 files, limit to 5
-            if (select && selectedCount > 5) {
-                selectedCount = 5;
-                alert('Only the first 5 visible files will be selected due to the 5-file limit.');
+            // If trying to select more than 50 files, limit to 50
+            if (select && selectedCount > 50) {
+                selectedCount = 50;
+                alert('Only the first 50 visible files will be selected due to the 50-file limit.');
             }
             
             // Second pass: apply selection
@@ -605,12 +607,12 @@
                 
                 if (item.style.display !== 'none' && matchesSearch && matchesUnzippedFilter) {
                     const checkbox = item.querySelector('input[name="files"]');
-                    if (select && currentSelected < 5) {
-                        checkbox.checked = true;
-                        currentSelected++;
-                    } else if (!select) {
-                        checkbox.checked = false;
-                    }
+                    if (select && currentSelected < 50) {
+                    checkbox.checked = true;
+                    currentSelected++;
+                } else if (!select) {
+                    checkbox.checked = false;
+                }
                 }
             });
             
@@ -618,9 +620,9 @@
             const label = document.querySelector('label[for="select_all"]');
             const selected = document.querySelectorAll('input[name="files"]:checked');
             if (select) {
-                label.textContent = `Deselect Files (${selected.length}/5)`;
+                label.textContent = `Deselect Files (${selected.length}/50)`;
             } else {
-                label.textContent = `Select Files (${selected.length}/5)`;
+                label.textContent = `Select Files (${selected.length}/50)`;
             }
             
             // Update button state
@@ -653,8 +655,8 @@
                     visibleCount++;
                     
                     const checkbox = item.querySelector('input[type="checkbox"]');
-                    // Automatically select files that match the filter (up to 5 files)
-                    if (searchTerm.trim() !== '' && checkedVisibleCount < 5) {
+                    // Automatically select files that match the filter (up to 50 files)
+                    if (searchTerm.trim() !== '' && checkedVisibleCount < 50) {
                         checkbox.checked = true;
                         checkedVisibleCount++;
                     }
@@ -703,19 +705,19 @@
                 button.style.cursor = 'not-allowed';
                 button.title = 'Please select at least one file to search';
                 selectAllLabel.textContent = 'Select Files';
-            } else if (selected.length > 5) {
+            } else if (selected.length > 50) {
                 button.disabled = true;
                 button.style.opacity = '0.5';
                 button.style.cursor = 'not-allowed';
-                button.title = 'Maximum 5 files can be selected for search';
-                selectAllLabel.textContent = `Select Files (${selected.length}/5 - Limit reached!)`;
+                button.title = 'Maximum 50 files can be selected for search';
+                selectAllLabel.textContent = `Select Files (${selected.length}/50 - Limit reached!)`;
                 selectAllLabel.style.color = '#dc3545'; // Red color for warning
             } else {
                 button.disabled = false;
                 button.style.opacity = '1';
                 button.style.cursor = 'pointer';
                 button.title = '';
-                selectAllLabel.textContent = `Select Files (${selected.length}/5)`;
+                selectAllLabel.textContent = `Select Files (${selected.length}/50)`;
                 selectAllLabel.style.color = ''; // Reset color
             }
         }

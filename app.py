@@ -9,7 +9,7 @@ from markupsafe import Markup
 config = configparser.ConfigParser()
 config.read('config.ini')
 
-# Configurable variables - read from config.ini, with environment variable overrides
+# Configurable variables - read from config.ini, with environmen                            temp_script.write(f'tac "{file_path}" | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{file_path}:|g" | sed "s|/dev/stdin-|{file_path}-|g"\n') variable overrides
 APP_NAME = os.environ.get('APP_NAME', config.get('app', 'APP_NAME', fallback='test'))
 LOG_DIR = os.environ.get('LOG_DIR', config.get('app', 'LOG_DIR', fallback='/tmp'))
 PORT = int(os.environ.get('PORT', config.get('app', 'PORT', fallback='8080')))
@@ -131,6 +131,7 @@ def grep_selected():
     before = int(request.form.get('before', 0))
     after = int(request.form.get('after', 0))
     case_insensitive = request.form.get('case_insensitive')
+    reverse_search = request.form.get('reverse_search')
     selected_files = request.form.getlist('files')
     
     if not selected_files:
@@ -178,11 +179,22 @@ def grep_selected():
                         grep_cmd.extend(['--max-count', str(max_results)])
                     grep_cmd.append(pattern)
                     
-                    # Use gunzip -c for .gz files
-                    zcat_cmd = ['gunzip', '-c', gz_file]
-                    zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
-                    result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
-                    zcat_proc.stdout.close()
+                    # Build command chain for reverse search
+                    if reverse_search:
+                        # gunzip -c | tac | grep
+                        zcat_cmd = ['gunzip', '-c', gz_file]
+                        tac_cmd = ['tac']
+                        zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
+                        tac_proc = subprocess.Popen(tac_cmd, stdin=zcat_proc.stdout, stdout=subprocess.PIPE, text=True)
+                        result = subprocess.run(grep_cmd, stdin=tac_proc.stdout, capture_output=True, text=True)
+                        zcat_proc.stdout.close()
+                        tac_proc.stdout.close()
+                    else:
+                        # Use gunzip -c for .gz files
+                        zcat_cmd = ['gunzip', '-c', gz_file]
+                        zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
+                        result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
+                        zcat_proc.stdout.close()
                     
                     if result.stdout:
                         # Extract line numbers
@@ -247,11 +259,39 @@ def grep_selected():
                         grep_cmd.extend(['--max-count', str(max_results)])
                     grep_cmd.append(pattern)
                     
-                    # Use gunzip -c for .gz files (works on both macOS and Linux)
-                    zcat_cmd = ['gunzip', '-c', gz_file]
-                    zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
-                    result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
-                    zcat_proc.stdout.close()
+                    # Build command chain for reverse search
+                    if reverse_search:
+                        # For gzipped files with reverse search, use a temporary script
+                        import tempfile
+                        import os
+                        
+                        with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
+                            temp_script.write(f'#!/bin/bash\ngunzip -c "{gz_file}" | tac | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{gz_file}:|g" | sed "s|/dev/stdin-|{gz_file}-|g"\n')
+                            temp_script_path = temp_script.name
+                        
+                        os.chmod(temp_script_path, 0o755)
+                        
+                        grep_cmd = [temp_script_path]
+                        if case_insensitive:
+                            grep_cmd.append('-i')
+                        if before > 0:
+                            grep_cmd.extend(['-B', str(before)])
+                        if after > 0:
+                            grep_cmd.extend(['-A', str(after)])
+                        if max_results:
+                            grep_cmd.extend(['--max-count', str(max_results)])
+                        grep_cmd.append(pattern)
+                        
+                        result = subprocess.run(grep_cmd, capture_output=True, text=True)
+                        
+                        # Clean up temp script
+                        os.unlink(temp_script_path)
+                    else:
+                        # Use gunzip -c for .gz files (works on both macOS and Linux)
+                        zcat_cmd = ['gunzip', '-c', gz_file]
+                        zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
+                        result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
+                        zcat_proc.stdout.close()
                     
                     # Replace (standard input) with actual filename
                     if result.stdout:
@@ -276,8 +316,40 @@ def grep_selected():
             if max_results:
                 cmd.extend(['--max-count', str(max_results)])
             cmd.append(pattern)
-            cmd.extend(files)
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            
+            if reverse_search:
+                # For reverse search: use tac and replace filename
+                import tempfile
+                import os
+                
+                # Create a temporary script to handle the reverse search
+                with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
+                    temp_script.write(f'#!/bin/bash\n')
+                    for file_path in files:
+                        temp_script.write(f'tac "{file_path}" | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{file_path}:|g" | sed "s|/dev/stdin-|{file_path}-|g"\n')
+                    temp_script_path = temp_script.name
+                
+                os.chmod(temp_script_path, 0o755)
+                
+                cmd = [temp_script_path]
+                if case_insensitive:
+                    cmd.append('-i')
+                if before > 0:
+                    cmd.extend(['-B', str(before)])
+                if after > 0:
+                    cmd.extend(['-A', str(after)])
+                if max_results:
+                    cmd.extend(['--max-count', str(max_results)])
+                cmd.append(pattern)
+                
+                result = subprocess.run(cmd, capture_output=True, text=True)
+                
+                # Clean up temp script
+                os.unlink(temp_script_path)
+            else:
+                cmd.extend(files)
+                result = subprocess.run(cmd, capture_output=True, text=True)
+            
             # Normalize filename prefixes: replace filename- with filename: for consistency
             output = result.stdout
             for file_path in files:
@@ -320,6 +392,7 @@ def grep_all():
         before = int(request.form.get('before', 0))
         after = int(request.form.get('after', 0))
         case_insensitive = request.form.get('case_insensitive')
+        reverse_search = request.form.get('reverse_search')
         
         # Get all log files recursively
         all_files = []
@@ -357,11 +430,39 @@ def grep_all():
                         grep_cmd.extend(['--max-count', str(max_results)])
                     grep_cmd.append(pattern)
                     
-                    # Use gunzip -c for .gz files (works on both macOS and Linux)
-                    zcat_cmd = ['gunzip', '-c', gz_file]
-                    zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
-                    result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
-                    zcat_proc.stdout.close()
+                    # Build command chain for reverse search
+                    if reverse_search:
+                        # For gzipped files with reverse search, use a temporary script
+                        import tempfile
+                        import os
+                        
+                        with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
+                            temp_script.write(f'#!/bin/bash\ngunzip -c "{gz_file}" | tac | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{gz_file}:|g" | sed "s|/dev/stdin-|{gz_file}-|g"\n')
+                            temp_script_path = temp_script.name
+                        
+                        os.chmod(temp_script_path, 0o755)
+                        
+                        grep_cmd = [temp_script_path]
+                        if case_insensitive:
+                            grep_cmd.append('-i')
+                        if before > 0:
+                            grep_cmd.extend(['-B', str(before)])
+                        if after > 0:
+                            grep_cmd.extend(['-A', str(after)])
+                        if max_results:
+                            grep_cmd.extend(['--max-count', str(max_results)])
+                        grep_cmd.append(pattern)
+                        
+                        result = subprocess.run(grep_cmd, capture_output=True, text=True)
+                        
+                        # Clean up temp script
+                        os.unlink(temp_script_path)
+                    else:
+                        # Use gunzip -c for .gz files (works on both macOS and Linux)
+                        zcat_cmd = ['gunzip', '-c', gz_file]
+                        zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
+                        result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
+                        zcat_proc.stdout.close()
                     
                     # Replace (standard input) with actual filename
                     if result.stdout:
@@ -386,8 +487,40 @@ def grep_all():
                 if max_results:
                     cmd.extend(['--max-count', str(max_results)])
                 cmd.append(pattern)
-                cmd.extend(files)
-                result = subprocess.run(cmd, capture_output=True, text=True)
+                
+                if reverse_search:
+                    # For reverse search: use tac and replace filename
+                    import tempfile
+                    import os
+                    
+                    # Create a temporary script to handle the reverse search
+                    with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
+                        temp_script.write(f'#!/bin/bash\n')
+                        for file_path in files:
+                            temp_script.write(f'tac "{file_path}" | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{file_path}:|g" | sed "s|/dev/stdin-|{file_path}-|g"\n')
+                        temp_script_path = temp_script.name
+                    
+                    os.chmod(temp_script_path, 0o755)
+                    
+                    cmd = [temp_script_path]
+                    if case_insensitive:
+                        cmd.append('-i')
+                    if before > 0:
+                        cmd.extend(['-B', str(before)])
+                    if after > 0:
+                        cmd.extend(['-A', str(after)])
+                    if max_results:
+                        cmd.extend(['--max-count', str(max_results)])
+                    cmd.append(pattern)
+                    
+                    result = subprocess.run(cmd, capture_output=True, text=True)
+                    
+                    # Clean up temp script
+                    os.unlink(temp_script_path)
+                else:
+                    cmd.extend(files)
+                    result = subprocess.run(cmd, capture_output=True, text=True)
+                
                 # Normalize filename prefixes: replace filename- with filename: for consistency
                 output = result.stdout
                 for file_path in files:
@@ -428,6 +561,7 @@ def grep(filename):
         after = int(request.form.get('after', 0))
         
         case_insensitive = request.form.get('case_insensitive')
+        reverse_search = request.form.get('reverse_search')
         
         cmd = []
         if filename.endswith('.gz'):
@@ -444,9 +578,38 @@ def grep(filename):
                 grep_cmd.extend(['--max-count', str(max_results)])
             grep_cmd.append(pattern)
             
-            zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
-            result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
-            zcat_proc.stdout.close()
+            # Build command chain for reverse search
+            if reverse_search:
+                # For gzipped files with reverse search, use a temporary script
+                import tempfile
+                import os
+                
+                with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
+                    temp_script.write(f'#!/bin/bash\ngunzip -c "{filepath}" | tac | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{filepath}:|g" | sed "s|/dev/stdin-|{filepath}-|g"\n')
+                    temp_script_path = temp_script.name
+                
+                os.chmod(temp_script_path, 0o755)
+                
+                grep_cmd = [temp_script_path]
+                if case_insensitive:
+                    grep_cmd.append('-i')
+                if before > 0:
+                    grep_cmd.extend(['-B', str(before)])
+                if after > 0:
+                    grep_cmd.extend(['-A', str(after)])
+                if max_results:
+                    grep_cmd.extend(['--max-count', str(max_results)])
+                grep_cmd.append(pattern)
+                
+                result = subprocess.run(grep_cmd, capture_output=True, text=True)
+                
+                # Clean up temp script
+                os.unlink(temp_script_path)
+            else:
+                zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
+                result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
+                zcat_proc.stdout.close()
+            
             output = result.stdout
             
             # Replace (standard input) with actual filename for gzipped files
@@ -465,7 +628,37 @@ def grep(filename):
             if max_results:
                 cmd.extend(['--max-count', str(max_results)])
             cmd.extend([pattern, filepath])
-            result = subprocess.run(cmd, capture_output=True, text=True)
+            
+            if reverse_search:
+                # For reverse search: tac file | grep -H pattern
+                import tempfile
+                import os
+                
+                # Create a temporary script to handle the reverse search
+                with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
+                    temp_script.write(f'#!/bin/bash\ntac "{filepath}" | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{filepath}:|g" | sed "s|/dev/stdin-|{filepath}-|g"\n')
+                    temp_script_path = temp_script.name
+                
+                os.chmod(temp_script_path, 0o755)
+                
+                cmd = [temp_script_path]
+                if case_insensitive:
+                    cmd.append('-i')
+                if before > 0:
+                    cmd.extend(['-B', str(before)])
+                if after > 0:
+                    cmd.extend(['-A', str(after)])
+                if max_results:
+                    cmd.extend(['--max-count', str(max_results)])
+                cmd.append(pattern)
+                
+                result = subprocess.run(cmd, capture_output=True, text=True)
+                
+                # Clean up temp script
+                os.unlink(temp_script_path)
+            else:
+                result = subprocess.run(cmd, capture_output=True, text=True)
+            
             output = result.stdout
             # Normalize filename prefixes: replace filename- with filename: for consistency
             output = re.sub(rf'{re.escape(filepath)}-([^-:]*)', rf'{filepath}:\1', output)
