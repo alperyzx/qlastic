@@ -95,7 +95,10 @@
 
     // Start countdown
     countdownInterval = setInterval(() => {
-        if (!streamActive) return;
+        if (!streamActive) {
+            clearInterval(countdownInterval);
+            return;
+        }
         countdown--;
         if (countdown >= 0) {
             stopButton.textContent = `Stop Stream ${countdown}`;
@@ -143,6 +146,9 @@
             logOutput.textContent += '\n[STREAM STOPPED BY USER]\n';
         }
     }
+
+    // Make stopStream available globally for the button onclick
+    window.currentStopStream = stopStream;
 
     // Auto-stop after 15 seconds as backup
     setTimeout(() => {

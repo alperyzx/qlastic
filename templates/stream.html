@@ -133,19 +133,20 @@
         stopButton.style.display = 'inline-block';
         stopButton.textContent = `Stop Stream ${countdown}`;
 
-        // Start countdown
-        countdownInterval = setInterval(() => {
-            if (!streamActive) return;
-            countdown--;
-            if (countdown >= 0) {
-                stopButton.textContent = `Stop Stream ${countdown}`;
-            }
-            if (countdown <= 0) {
-                clearInterval(countdownInterval);
-            }
-        }, 1000);
-
-        eventSource.onmessage = function(event) {
+    // Start countdown
+    countdownInterval = setInterval(() => {
+        if (!streamActive) {
+            clearInterval(countdownInterval);
+            return;
+        }
+        countdown--;
+        if (countdown >= 0) {
+            stopButton.textContent = `Stop Stream ${countdown}`;
+        }
+        if (countdown <= 0) {
+            clearInterval(countdownInterval);
+        }
+    }, 1000);        eventSource.onmessage = function(event) {
             if (!streamActive) return;
             
             const data = event.data;
