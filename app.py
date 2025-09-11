@@ -86,6 +86,9 @@ def stream(filename):
         return f"File {filename} not found.", 404
     
     def generate():
+        import time
+        start_time = time.time()
+        
         if filename.endswith('.gz'):
             # For archived logs, just output the content (no real-time)
             # Use gunzip -c for archived logs (works on both macOS and Linux)
@@ -96,6 +99,10 @@ def stream(filename):
         
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
             for line in proc.stdout:
+                # Check if 15 seconds have passed
+                if time.time() - start_time > 15:
+                    yield "data: [STREAM TIMEOUT: 15 seconds reached]\n\n"
+                    break
                 yield f"data: {line.strip()}\n\n"
     
     return Response(generate(), mimetype='text/event-stream')
@@ -161,32 +168,100 @@ def grep_selected():
             # For .gz files, process each file individually to preserve filenames
             all_results = []
             for gz_file in files:
-                grep_cmd = ['grep', '-H']
-                if case_insensitive:
-                    grep_cmd.append('-i')
-                if before > 0:
-                    grep_cmd.extend(['-B', str(before)])
-                if after > 0:
-                    grep_cmd.extend(['-A', str(after)])
-                if max_results:
-                    grep_cmd.extend(['--max-count', str(max_results)])
-                grep_cmd.append(pattern)
-                
-                # Use gunzip -c for .gz files (works on both macOS and Linux)
-                zcat_cmd = ['gunzip', '-c', gz_file]
-                zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
-                result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
-                zcat_proc.stdout.close()
-                
-                # Replace (standard input) with actual filename
-                if result.stdout:
-                    # Get just the filename without path for cleaner output
-                    filename_only = os.path.basename(gz_file)
-                    # Replace (standard input) with the actual filename
-                    modified_output = result.stdout.replace('(standard input):', f'{gz_file}:')
-                    # Normalize filename prefixes: replace filename- with filename: for consistency
-                    modified_output = re.sub(rf'{re.escape(gz_file)}-([^-:]*)', rf'{gz_file}:\1', modified_output)
-                    all_results.append(modified_output)
+                if before > 0 or after > 0:
+                    # Special handling for context lines to preserve filenames
+                    # First, find line numbers of matching lines
+                    grep_cmd = ['grep', '-n']  # -n for line numbers
+                    if case_insensitive:
+                        grep_cmd.append('-i')
+                    if max_results:
+                        grep_cmd.extend(['--max-count', str(max_results)])
+                    grep_cmd.append(pattern)
+                    
+                    # Use gunzip -c for .gz files
+                    zcat_cmd = ['gunzip', '-c', gz_file]
+                    zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
+                    result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
+                    zcat_proc.stdout.close()
+                    
+                    if result.stdout:
+                        # Extract line numbers
+                        line_numbers = []
+                        for line in result.stdout.strip().split('\n'):
+                            if line.strip():
+                                try:
+                                    line_num = int(line.split(':')[0])
+                                    line_numbers.append(line_num)
+                                except (ValueError, IndexError):
+                                    continue
+                        
+                        if line_numbers:
+                            # Get total line count
+                            line_count_cmd = ['gunzip', '-c', gz_file]
+                            wc_proc = subprocess.Popen(line_count_cmd, stdout=subprocess.PIPE, text=True)
+                            wc_result = subprocess.run(['wc', '-l'], stdin=wc_proc.stdout, capture_output=True, text=True)
+                            wc_proc.stdout.close()
+                            
+                            try:
+                                total_lines = int(wc_result.stdout.strip())
+                            except ValueError:
+                                total_lines = 0
+                            
+                            # Extract context lines for each match
+                            context_lines = []
+                            for line_num in line_numbers:
+                                start_line = max(1, line_num - before)
+                                end_line = min(total_lines, line_num + after)
+                                
+                                # Use sed to extract the range
+                                sed_cmd = ['gunzip', '-c', gz_file]
+                                sed_proc = subprocess.Popen(sed_cmd, stdout=subprocess.PIPE, text=True)
+                                sed_result = subprocess.run(['sed', '-n', f'{start_line},{end_line}p'], 
+                                                          stdin=sed_proc.stdout, capture_output=True, text=True)
+                                sed_proc.stdout.close()
+                                
+                                if sed_result.stdout:
+                                    lines = sed_result.stdout.strip().split('\n')
+                                    current_line_idx = line_num - start_line
+                                    
+                                    for i, line_content in enumerate(lines):
+                                        actual_line_num = start_line + i
+                                        if i == current_line_idx:
+                                            # This is the matching line
+                                            context_lines.append(f'{gz_file}:{actual_line_num}:{line_content}')
+                                        elif before > 0 and i < current_line_idx:
+                                            # This is a before line
+                                            context_lines.append(f'{gz_file}:{actual_line_num}:{line_content}')
+                                        elif after > 0 and i > current_line_idx:
+                                            # This is an after line
+                                            context_lines.append(f'{gz_file}:{actual_line_num}:{line_content}')
+                            
+                            if context_lines:
+                                all_results.append('\n'.join(context_lines))
+                else:
+                    # No context needed, use regular grep
+                    grep_cmd = ['grep', '-H']
+                    if case_insensitive:
+                        grep_cmd.append('-i')
+                    if max_results:
+                        grep_cmd.extend(['--max-count', str(max_results)])
+                    grep_cmd.append(pattern)
+                    
+                    # Use gunzip -c for .gz files (works on both macOS and Linux)
+                    zcat_cmd = ['gunzip', '-c', gz_file]
+                    zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
+                    result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
+                    zcat_proc.stdout.close()
+                    
+                    # Replace (standard input) with actual filename
+                    if result.stdout:
+                        # Get just the filename without path for cleaner output
+                        filename_only = os.path.basename(gz_file)
+                        # Replace (standard input) with the actual filename
+                        modified_output = result.stdout.replace('(standard input):', f'{gz_file}:')
+                        # Normalize filename prefixes: replace filename- with filename: for consistency
+                        modified_output = re.sub(rf'{re.escape(gz_file)}-([^-:]*)', rf'{gz_file}:\1', modified_output)
+                        all_results.append(modified_output)
             
             return '\n'.join(all_results)
         else:

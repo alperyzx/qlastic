@@ -517,40 +517,133 @@
             }
         }
         
+        // Global variable to store current stream stop function
+        window.currentStopStream = null;
+        
         function startStream(filename) {
+            console.log('startStream called with filename:', filename);
             const streamUrl = '{{ url_for("main.stream", filename="PLACEHOLDER") }}'.replace('PLACEHOLDER', encodeURIComponent(filename));
+            console.log('Stream URL:', streamUrl);
             const eventSource = new EventSource(streamUrl);
             const logOutput = document.getElementById('log-output');
+            const stopButton = document.getElementById('stop-button');
+            const statusSpan = document.getElementById('status');
+            let streamActive = true;
+            let timeoutReached = false;
+
+            // Show stop button when stream starts
+            if (stopButton) {
+                stopButton.style.display = 'inline-block';
+            }
+            if (statusSpan) {
+                statusSpan.textContent = 'Streaming... (15s timeout)';
+            }
+
             eventSource.onmessage = function(event) {
-                logOutput.textContent += event.data + '\n';
-                logOutput.scrollTop = logOutput.scrollHeight;
+                if (!streamActive) return;
+                
+                const data = event.data;
+                
+                // Check for timeout message
+                if (data.includes('[STREAM TIMEOUT:')) {
+                    timeoutReached = true;
+                    if (statusSpan) {
+                        statusSpan.textContent = 'Stream timed out after 15 seconds';
+                        statusSpan.style.color = '#ffc107'; // Warning color
+                    }
+                    stopStream();
+                    return;
+                }
+                
+                if (logOutput) {
+                    logOutput.textContent += data + '\n';
+                    logOutput.scrollTop = logOutput.scrollHeight;  // Auto-scroll to bottom
+                }
             };
+
             eventSource.onerror = function() {
-                logOutput.textContent += 'Stream ended or error occurred.\n';
+                if (!streamActive) return;
+                
+                if (!timeoutReached) {
+                    if (logOutput) {
+                        logOutput.textContent += 'Stream ended or error occurred.\n';
+                    }
+                    if (statusSpan) {
+                        statusSpan.textContent = 'Stream ended';
+                        statusSpan.style.color = '#dc3545'; // Error color
+                    }
+                }
+                if (stopButton) {
+                    stopButton.style.display = 'none';
+                }
+                window.currentStopStream = null;
             };
+
+            function stopStream() {
+                streamActive = false;
+                eventSource.close();
+                if (stopButton) {
+                    stopButton.style.display = 'none';
+                }
+                
+                if (!timeoutReached) {
+                    if (statusSpan) {
+                        statusSpan.textContent = 'Stream stopped by user';
+                        statusSpan.style.color = '#28a745'; // Success color
+                    }
+                    if (logOutput) {
+                        logOutput.textContent += '\n[STREAM STOPPED BY USER]\n';
+                    }
+                }
+                window.currentStopStream = null;
+            }
+
+            // Store the stop function globally
+            window.currentStopStream = stopStream;
+
+            // Auto-stop after 15 seconds as backup
+            setTimeout(() => {
+                if (streamActive && !timeoutReached) {
+                    stopStream();
+                    if (statusSpan) {
+                        statusSpan.textContent = 'Stream auto-stopped after 15 seconds';
+                        statusSpan.style.color = '#ffc107'; // Warning color
+                    }
+                }
+            }, 15000);
         }
         
         function loadStream(filename) {
+            console.log('loadStream called with filename:', filename);
             fetch('{{ url_for("main.view", filename="PLACEHOLDER") }}'.replace('PLACEHOLDER', encodeURIComponent(filename)), {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest'
                 }
             })
             .then(response => {
+                console.log('AJAX response status:', response.status);
                 if (!response.ok) {
                     return response.text().then(text => { throw new Error(text); });
                 }
                 return response.json();
             })
             .then(data => {
+                console.log('AJAX data received, inserting HTML...');
                 document.getElementById('results').innerHTML = data.html;
-                const filenameEl = document.getElementById('stream-filename');
-                if (filenameEl) {
-                    const filenameAttr = filenameEl.getAttribute('data-filename');
-                    startStream(filenameAttr);
-                }
+                
+                // Execute any scripts in the inserted HTML
+                const scripts = document.getElementById('results').querySelectorAll('script');
+                scripts.forEach(script => {
+                    if (script.textContent) {
+                        console.log('Executing script...');
+                        eval(script.textContent);
+                    }
+                });
+                
+                console.log('HTML inserted and scripts executed');
             })
             .catch(error => {
+                console.error('AJAX error:', error);
                 document.getElementById('results').innerHTML = '<p>' + error.message + '</p>';
             });
         }

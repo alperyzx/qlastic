@@ -27,11 +27,40 @@
         overflow-y: scroll;
         font-family: monospace;
         color: var(--text-color);
+        position: relative;
     }
 
-    #log-output {
-        color: var(--text-color);
-        margin: 0;
+    #controls {
+        display: inline-block;
+        margin-left: auto;
+        background-color: var(--highlight-bg);
+        padding: 8px 12px;
+        border-radius: 4px;
+        border: 1px solid var(--border-color);
+    }
+
+    #stop-button {
+        width: 150px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    button {
+        color: var(--link-color);
+        text-decoration: none;
+        padding: 8px 16px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        background-color: var(--highlight-bg);
+        transition: background-color 0.2s;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: inherit;
+    }
+
+    button:hover {
+        background-color: var(--border-color);
+        color: var(--link-hover);
     }
 </style>
 
@@ -39,6 +68,87 @@
 <div id="log-container">
     <pre id="log-output"></pre>
 </div>
-<button onclick="downloadResults()">Save Results</button>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+    <button onclick="downloadResults()">Save Results</button>
+    <div id="controls" style="display: none;">
+        <button id="stop-button" onclick="if(window.currentStopStream) window.currentStopStream();" style="background-color: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Stop Stream</button>
+    </div>
+</div>
 <div id="download-info" data-type="stream" data-filename="{{ filename }}"></div>
 <div id="stream-filename" data-filename="{{ filename }}"></div>
+
+<script>
+    const streamUrl = "{{ url_for('main.stream', filename=filename) }}";
+    const eventSource = new EventSource(streamUrl);
+    const logOutput = document.getElementById('log-output');
+    const stopButton = document.getElementById('stop-button');
+    let streamActive = true;
+    let timeoutReached = false;
+    let countdown = 15;
+    let countdownInterval;
+
+    // Show stop button when stream starts
+    const controlsDiv = document.getElementById('controls');
+    controlsDiv.style.display = 'block';
+    stopButton.style.display = 'inline-block';
+    stopButton.textContent = `Stop Stream ${countdown}`;
+
+    // Start countdown
+    countdownInterval = setInterval(() => {
+        if (!streamActive) return;
+        countdown--;
+        if (countdown >= 0) {
+            stopButton.textContent = `Stop Stream ${countdown}`;
+        }
+        if (countdown <= 0) {
+            clearInterval(countdownInterval);
+        }
+    }, 1000);
+
+    eventSource.onmessage = function(event) {
+        if (!streamActive) return;
+        
+        const data = event.data;
+        
+        // Check for timeout message
+        if (data.includes('[STREAM TIMEOUT:')) {
+            timeoutReached = true;
+            stopStream();
+            return;
+        }
+        
+        logOutput.textContent += data + '\n';
+        logOutput.scrollTop = logOutput.scrollHeight;  // Auto-scroll to bottom
+    };
+
+    eventSource.onerror = function() {
+        if (!streamActive) return;
+        
+        clearInterval(countdownInterval);
+        if (!timeoutReached) {
+            logOutput.textContent += 'Stream ended or error occurred.\n';
+        }
+        const controlsDiv = document.getElementById('controls');
+        controlsDiv.style.display = 'none';
+    };
+
+    function stopStream() {
+        streamActive = false;
+        eventSource.close();
+        clearInterval(countdownInterval);
+        const controlsDiv = document.getElementById('controls');
+        controlsDiv.style.display = 'none';
+        
+        if (!timeoutReached) {
+            logOutput.textContent += '\n[STREAM STOPPED BY USER]\n';
+        }
+    }
+
+    // Auto-stop after 15 seconds as backup
+    setTimeout(() => {
+        if (streamActive && !timeoutReached) {
+            clearInterval(countdownInterval);
+            stopStream();
+        }
+    }, 15000);
+</script>
