@@ -305,17 +305,6 @@
             color: var(--link-hover);
         }
 
-        pre {
-            background-color: var(--highlight-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            padding: 15px;
-            overflow-x: auto;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-            color: var(--text-color);
-        }
-
         .highlight {
             background-color: #ffff00;
             color: #000;
@@ -325,6 +314,40 @@
 
         .filename {
             color: var(--link-color);
+        }
+
+        /* Search results container styles */
+        #results pre {
+            background-color: var(--highlight-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 15px;
+            overflow-x: auto;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: var(--text-color);
+            max-height: 500px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-color) var(--highlight-bg);
+        }
+
+        #results pre::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #results pre::-webkit-scrollbar-track {
+            background: var(--highlight-bg);
+            border-radius: 4px;
+        }
+
+        #results pre::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        #results pre::-webkit-scrollbar-thumb:hover {
+            background: var(--text-color);
         }
 
         /* Dark theme specific adjustments */

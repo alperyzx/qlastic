@@ -44,9 +44,31 @@
             border: 1px solid var(--border-color);
             border-radius: 4px;
             overflow-x: auto;
+            overflow-y: auto;
             white-space: pre-wrap;
             word-wrap: break-word;
             color: var(--text-color);
+            max-height: 500px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-color) var(--highlight-bg);
+        }
+
+        pre::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        pre::-webkit-scrollbar-track {
+            background: var(--highlight-bg);
+            border-radius: 4px;
+        }
+
+        pre::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        pre::-webkit-scrollbar-thumb:hover {
+            background: var(--text-color);
         }
 
         .highlight {

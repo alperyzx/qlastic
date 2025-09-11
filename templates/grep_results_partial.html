@@ -25,10 +25,32 @@
         border-radius: 4px;
         padding: 15px;
         overflow-x: auto;
+        overflow-y: auto;
         white-space: pre-wrap;
         word-wrap: break-word;
         margin: 10px 0;
         color: var(--text-color);
+        max-height: 500px !important;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-color) var(--highlight-bg);
+    }
+
+    .grep-results pre::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .grep-results pre::-webkit-scrollbar-track {
+        background: var(--highlight-bg);
+        border-radius: 4px;
+    }
+
+    .grep-results pre::-webkit-scrollbar-thumb {
+        background: var(--border-color);
+        border-radius: 4px;
+    }
+
+    .grep-results pre::-webkit-scrollbar-thumb:hover {
+        background: var(--text-color);
     }
 
     .highlight {
