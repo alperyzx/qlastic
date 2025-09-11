@@ -1,6 +1,8 @@
 [app]
 # Application name - this will be used as the URL prefix
 APP_NAME = bip4u
+APP_DIR = /Users/alper/Projects/qlastic
+
 
 # Directory containing log files
 LOG_DIR = /home/alper/projects/qlastic/logs
