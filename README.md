@@ -20,16 +20,16 @@ A modern, responsive web-based log viewer built with Flask that can discover, di
    ```bash
    git clone <your-repo-url>
    cd qlastic
-   ./run_dev.sh setup
+   ./run.sh setup
    ```
 
 2. **Run the application**:
    ```bash
    # Recommended: Run with Gunicorn (production-like development)
-   ./run_dev.sh gunicorn
+   ./run.sh gunicorn
 
    # Alternative: Run with Flask (traditional development)
-   ./run_dev.sh flask
+   ./run.sh flask
    ```
 
 3. **Access the application**:
@@ -49,14 +49,14 @@ PORT = 8080
 
 ## Development Commands
 
-The `run_dev.sh` script provides convenient commands:
+The `run.sh` script provides convenient commands:
 
 ```bash
-./run_dev.sh setup       # Initial setup (venv + dependencies)
-./run_dev.sh gunicorn    # Run with Gunicorn (recommended)
-./run_dev.sh flask       # Run with Flask (traditional)
-./run_dev.sh install     # Update dependencies
-./run_dev.sh help        # Show all available commands
+./run.sh setup       # Initial setup (venv + dependencies)
+./run.sh gunicorn    # Run with Gunicorn (recommended)
+./run.sh flask       # Run with Flask (traditional)
+./run.sh install     # Update dependencies
+./run.sh help        # Show all available commands
 ```
 
 ## Production Deployment
@@ -85,6 +85,6 @@ For production deployment on RHEL Linux, see [RHEL_DEPLOYMENT.md](RHEL_DEPLOYMEN
 
 ## Contributing
 
-1. Use `./run_dev.sh gunicorn` for development
+1. Use `./run.sh gunicorn` for development
 2. Test on both macOS and Linux environments
 3. Follow the existing code style and patterns
