@@ -10,8 +10,8 @@ config = configparser.ConfigParser()
 config.read('config.ini')
 
 # Configurable variables - read from config.ini, with environment variable overrides
-APP_NAME = os.environ.get('APP_NAME', config.get('app', 'APP_NAME', fallback='bip4u'))
-LOG_DIR = os.environ.get('LOG_DIR', config.get('app', 'LOG_DIR', fallback='/home/alper/projects/qlastic/.test'))
+APP_NAME = os.environ.get('APP_NAME', config.get('app', 'APP_NAME', fallback='test'))
+LOG_DIR = os.environ.get('LOG_DIR', config.get('app', 'LOG_DIR', fallback='/tmp'))
 PORT = int(os.environ.get('PORT', config.get('app', 'PORT', fallback='8080')))
 
 app = Flask(__name__)
@@ -57,14 +57,6 @@ def highlight_matches(text, pattern, case_insensitive=False):
     except re.error:
         # If regex fails, return original text
         return Markup(text)
-APP_NAME = os.environ.get('APP_NAME', config.get('app', 'APP_NAME', fallback='default'))
-LOG_DIR = os.environ.get('LOG_DIR', config.get('app', 'LOG_DIR', fallback='/tmp'))
-PORT = int(os.environ.get('PORT', config.get('app', 'PORT', fallback='5000')))
-
-app = Flask(__name__)
-
-# Create Blueprint with dynamic prefix
-bp = Blueprint('main', __name__, url_prefix=f'/{APP_NAME}')
 
 @app.route('/')
 def redirect_to_app():
@@ -75,10 +67,19 @@ def redirect_to_app():
 def index():
     if not os.path.exists(LOG_DIR):
         return f"Log directory {LOG_DIR} does not exist. Please check the path."
-    files = [f for f in os.listdir(LOG_DIR) if f.endswith('.log') or f.endswith('.log.gz')]
+    
+    # Recursively find all log files in LOG_DIR and subdirectories
+    files = []
+    for root, dirs, filenames in os.walk(LOG_DIR):
+        for filename in filenames:
+            if filename.endswith('.log') or filename.endswith('.log.gz'):
+                # Get relative path from LOG_DIR
+                rel_path = os.path.relpath(os.path.join(root, filename), LOG_DIR)
+                files.append(rel_path)
+    
     return render_template('index.html', files=files, app_name=APP_NAME)
 
-@bp.route('/stream/<filename>')
+@bp.route('/stream/<path:filename>')
 def stream(filename):
     filepath = os.path.join(LOG_DIR, filename)
     if not os.path.exists(filepath):
@@ -87,7 +88,8 @@ def stream(filename):
     def generate():
         if filename.endswith('.gz'):
             # For archived logs, just output the content (no real-time)
-            cmd = ['zcat', filepath]
+            # Use gunzip -c for archived logs (works on both macOS and Linux)
+            cmd = ['gunzip', '-c', filepath]
         else:
             # For current logs, tail -f for real-time
             cmd = ['tail', '-f', filepath]
@@ -98,7 +100,7 @@ def stream(filename):
     
     return Response(generate(), mimetype='text/event-stream')
 
-@bp.route('/view/<filename>')
+@bp.route('/view/<path:filename>')
 def view(filename):
     filepath = os.path.join(LOG_DIR, filename)
     if not os.path.exists(filepath):
@@ -127,9 +129,20 @@ def grep_selected():
     if not selected_files:
         return "No files selected.", 400
     
-    # Get all log files
-    all_files = [os.path.join(LOG_DIR, f) for f in os.listdir(LOG_DIR) if f.endswith('.log') or f.endswith('.log.gz')]
-    selected_file_paths = [os.path.join(LOG_DIR, f) for f in selected_files if os.path.join(LOG_DIR, f) in all_files]
+    # Get all log files recursively
+    all_files = []
+    for root, dirs, filenames in os.walk(LOG_DIR):
+        for filename in filenames:
+            if filename.endswith('.log') or filename.endswith('.log.gz'):
+                rel_path = os.path.relpath(os.path.join(root, filename), LOG_DIR)
+                all_files.append(rel_path)
+    
+    # Convert selected file names to full paths
+    selected_file_paths = []
+    for selected_file in selected_files:
+        if selected_file in all_files:  # Check if the relative path exists in our list
+            full_path = os.path.join(LOG_DIR, selected_file)
+            selected_file_paths.append(full_path)
     
     if not selected_file_paths:
         return "Selected files not found.", 404
@@ -159,8 +172,8 @@ def grep_selected():
                     grep_cmd.extend(['--max-count', str(max_results)])
                 grep_cmd.append(pattern)
                 
-                # Use zcat to decompress and pipe to grep
-                zcat_cmd = ['zcat', gz_file]
+                # Use gunzip -c for .gz files (works on both macOS and Linux)
+                zcat_cmd = ['gunzip', '-c', gz_file]
                 zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
                 result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
                 zcat_proc.stdout.close()
@@ -233,8 +246,13 @@ def grep_all():
         after = int(request.form.get('after', 0))
         case_insensitive = request.form.get('case_insensitive')
         
-        # Get all log files
-        all_files = [os.path.join(LOG_DIR, f) for f in os.listdir(LOG_DIR) if f.endswith('.log') or f.endswith('.log.gz')]
+        # Get all log files recursively
+        all_files = []
+        for root, dirs, filenames in os.walk(LOG_DIR):
+            for filename in filenames:
+                if filename.endswith('.log') or filename.endswith('.log.gz'):
+                    rel_path = os.path.relpath(os.path.join(root, filename), LOG_DIR)
+                    all_files.append(os.path.join(LOG_DIR, rel_path))
         
         if not all_files:
             return f"No log files found in {LOG_DIR}.", 404
@@ -264,8 +282,8 @@ def grep_all():
                         grep_cmd.extend(['--max-count', str(max_results)])
                     grep_cmd.append(pattern)
                     
-                    # Use zcat to decompress and pipe to grep
-                    zcat_cmd = ['zcat', gz_file]
+                    # Use gunzip -c for .gz files (works on both macOS and Linux)
+                    zcat_cmd = ['gunzip', '-c', gz_file]
                     zcat_proc = subprocess.Popen(zcat_cmd, stdout=subprocess.PIPE, text=True)
                     result = subprocess.run(grep_cmd, stdin=zcat_proc.stdout, capture_output=True, text=True)
                     zcat_proc.stdout.close()
@@ -322,7 +340,7 @@ def grep_all():
     
     return render_template('grep_all_form.html', app_name=APP_NAME)
 
-@bp.route('/grep/<filename>', methods=['GET', 'POST'])
+@bp.route('/grep/<path:filename>', methods=['GET', 'POST'])
 def grep(filename):
     filepath = os.path.join(LOG_DIR, filename)
     if not os.path.exists(filepath):
@@ -338,8 +356,8 @@ def grep(filename):
         
         cmd = []
         if filename.endswith('.gz'):
-            # Use zcat | grep for .gz files
-            zcat_cmd = ['zcat', filepath]
+            # Use gunzip -c for .gz files (works on both macOS and Linux)
+            zcat_cmd = ['gunzip', '-c', filepath]
             grep_cmd = ['grep', '-H']  # Add -H to show filename
             if case_insensitive:
                 grep_cmd.append('-i')
@@ -392,6 +410,8 @@ def grep(filename):
     
     return render_template('grep_form.html', filename=filename, app_name=APP_NAME)
 
+# Register the blueprint
+app.register_blueprint(bp)
+
 if __name__ == '__main__':
-    app.register_blueprint(bp)
     app.run(host='0.0.0.0', port=PORT, debug=True)
