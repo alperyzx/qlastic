@@ -390,7 +390,7 @@
             <div class="file-selection">
                 <!-- File Search Box -->
                 <div class="form-group">
-                    <input type="text" id="file_search" placeholder="Type to filter files..." onkeyup="filterFiles(this.value)">
+                    <input type="text" id="file_search" placeholder="Type to filter & auto-select files..." onkeyup="filterFiles(this.value)">
                 </div>
                 
                 <div class="file-list-container">
@@ -458,11 +458,19 @@
                     visibleCount++;
                     
                     const checkbox = item.querySelector('input[type="checkbox"]');
+                    // Automatically select files that match the filter
+                    if (searchTerm.trim() !== '') {
+                        checkbox.checked = true;
+                    }
+                    
                     if (checkbox.checked) {
                         checkedVisibleCount++;
                     }
                 } else {
                     item.style.display = 'none';
+                    // Uncheck hidden files
+                    const checkbox = item.querySelector('input[type="checkbox"]');
+                    checkbox.checked = false;
                 }
             });
             
