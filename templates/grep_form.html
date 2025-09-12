@@ -24,8 +24,27 @@
         <label for="after" title="Number of lines to show after each match">Lines After:</label>
         <input type="number" name="after" id="after" min="0" value="0"><br><br>
         
-        <button type="submit">Search</button>
+        <button type="submit" id="search-button">Search</button>
     </form>
     <a href="{{ url_for(app_name + '.index') }}">Back to Files</a>
+    
+    <script>
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const searchButton = document.getElementById('search-button');
+            const originalText = searchButton.textContent;
+            
+            // Disable button and show processing
+            searchButton.disabled = true;
+            searchButton.textContent = 'Processing...';
+            searchButton.style.opacity = '0.7';
+            
+            // Re-enable after 2 seconds (fallback) or when page loads new content
+            setTimeout(() => {
+                searchButton.disabled = false;
+                searchButton.textContent = originalText;
+                searchButton.style.opacity = '1';
+            }, 2000);
+        });
+    </script>
 </body>
 </html>
