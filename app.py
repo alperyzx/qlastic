@@ -291,7 +291,6 @@ def create_app_blueprint(app_config):
                         if reverse_search:
                             # For gzipped files with reverse search, use a temporary script
                             import tempfile
-                            import os
                             
                             with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
                                 temp_script.write(f'#!/bin/bash\ngunzip -c "{gz_file}" | tac | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{gz_file}:|g" | sed "s|/dev/stdin-|{gz_file}-|g"\n')
@@ -348,7 +347,6 @@ def create_app_blueprint(app_config):
                 if reverse_search:
                     # For reverse search: use tac and replace filename
                     import tempfile
-                    import os
                     
                     # Create a temporary script to handle the reverse search
                     with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
@@ -462,7 +460,6 @@ def create_app_blueprint(app_config):
                         if reverse_search:
                             # For gzipped files with reverse search, use a temporary script
                             import tempfile
-                            import os
                             
                             with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
                                 temp_script.write(f'#!/bin/bash\ngunzip -c "{gz_file}" | tac | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{gz_file}:|g" | sed "s|/dev/stdin-|{gz_file}-|g"\n')
@@ -519,7 +516,6 @@ def create_app_blueprint(app_config):
                     if reverse_search:
                         # For reverse search: use tac and replace filename
                         import tempfile
-                        import os
                         
                         # Create a temporary script to handle the reverse search
                         with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
@@ -610,7 +606,6 @@ def create_app_blueprint(app_config):
                 if reverse_search:
                     # For gzipped files with reverse search, use a temporary script
                     import tempfile
-                    import os
                     
                     with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
                         temp_script.write(f'#!/bin/bash\ngunzip -c "{filepath}" | tac | grep -H "$@" /dev/stdin | sed "s|/dev/stdin:|{filepath}:|g" | sed "s|/dev/stdin-|{filepath}-|g"\n')
@@ -660,7 +655,6 @@ def create_app_blueprint(app_config):
                 if reverse_search:
                     # For reverse search: tac file | grep -H pattern
                     import tempfile
-                    import os
                     
                     # Create a temporary script to handle the reverse search
                     with tempfile.NamedTemporaryFile(mode='w', suffix='.sh', delete=False) as temp_script:
